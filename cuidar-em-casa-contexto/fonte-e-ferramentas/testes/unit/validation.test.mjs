@@ -194,3 +194,10 @@ test('v18a: normVisit guarda valorSnapshot so em atendimento feito (numero valid
   assert.equal('valorSnapshot' in f({}), false);                                  // ausente continua ausente (dado antigo)
   for (const status of ['agendado', 'cancelado', 'qualquer']) assert.equal('valorSnapshot' in normVisit({date: '2026-11-23', status, valorSnapshot: 150}), false, status);
 });
+
+test('contatoTel da empresa: texto, no máximo 60 caracteres, e objeto, lista e booleano viram vazio (como nos outros campos)', () => {
+  const c = v => normalize({patients: [], visits: [], companies: [{nome: 'E', contatoTel: v}]}).companies[0].contatoTel;
+  assert.equal(c('(11) 98765-4321'), '(11) 98765-4321');
+  assert.equal(c('9'.repeat(100)).length, 60);
+  for (const x of [undefined, null, {a: 1}, ['x'], true]) assert.equal(c(x), '', String(JSON.stringify(x)));
+});

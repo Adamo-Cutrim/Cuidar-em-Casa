@@ -12,9 +12,9 @@ insert into public.service_types (id, user_id, nome) values
   ('11111111-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-00000000000a', 'Aplicação de medicação'),
   ('11111111-0000-4000-8000-000000000003', 'bbbbbbbb-0000-4000-8000-00000000000b', 'Fisioterapia');
 
-insert into public.companies (id, user_id, nome, tipo, contato, valor_padrao, pagamento, obs, cor) values
-  ('cccccccc-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-00000000000a', 'Clínica "Aurora" & Filhos', 'Clínica', 'Dra. Paula; (00) 3000-0202', 150.00, 'Pagamento quinzenal', E'Enviar relatório\nno dia 5', 1),
-  ('cccccccc-0000-4000-8000-000000000002', 'bbbbbbbb-0000-4000-8000-00000000000b', 'Home Care Sul', 'Empresa de home care', '', null, '', '', 2);
+insert into public.companies (id, user_id, nome, tipo, contato, contato_tel, valor_padrao, pagamento, obs, cor) values
+  ('cccccccc-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-00000000000a', 'Clínica "Aurora" & Filhos', 'Clínica', 'Dra. Paula; Ávila', '(11) 3000-0202', 150.00, 'Pagamento quinzenal', E'Enviar relatório\nno dia 5', 1),
+  ('cccccccc-0000-4000-8000-000000000002', 'bbbbbbbb-0000-4000-8000-00000000000b', 'Home Care Sul', 'Empresa de home care', '', '', null, '', '', 2);
 
 insert into public.patients (id, user_id, company_id, nome, nasc, tel, resp_nome, resp_tel, endereco, bairro, ref, valor, condicoes, alergias, medicamentos, obs) values
   ('dddddddd-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-00000000000a', 'cccccccc-0000-4000-8000-000000000001', 'João d''Ávila da Conceição', '1944-03-12', '(11) 98888-0000', 'Maria (filha)', '(11) 97777-0000', 'Rua das Acácias, 128', 'Bela Vista', 'Portão azul; tocar 2x', 150.50, 'Hipertensão; diabetes', 'Dipirona, "látex"', 'Losartana 50mg', E'Linha 1\nLinha 2 com ; vírgula, aspas " e emoji 🙂'),

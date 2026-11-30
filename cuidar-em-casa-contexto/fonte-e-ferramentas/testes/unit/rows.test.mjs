@@ -13,7 +13,7 @@ const U = n => 'aaaaaaaa-0000-4000-8000-' + String(n).padStart(12, '0');
 function estado() {
   return {
     companies: [
-      {id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', valorPadrao: 120, pagamento: '30 dias', obs: 'o', cor: 2},
+      {id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contatoTel: '(11) 3000-0101', valorPadrao: 120, pagamento: '30 dias', obs: 'o', cor: 2},
       {id: 'ex1', nome: 'Empresa Exemplo', ex: true, cor: 0}],
     patients: [
       {id: U(11), nome: 'Maria', nasc: '1944-03-12', tel: '1', respNome: 'Filha', respTel: '2', endereco: 'Rua A', bairro: 'Centro', ref: 'perto', empresaId: U(1), valor: 150,
@@ -70,7 +70,7 @@ test('desiredRows: tabelas, chaves e exclusoes (exemplo, virtual, orfao)', () =>
 
 test('desiredRows: linha de empresa', () => {
   const D = desiredRows(estado(), USER, new Map());
-  assert.deepEqual(D.companies.get(U(1)), {id: U(1), user_id: USER, nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', valor_padrao: 120, pagamento: '30 dias', obs: 'o', cor: 2});
+  assert.deepEqual(D.companies.get(U(1)), {id: U(1), user_id: USER, nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contato_tel: '(11) 3000-0101', valor_padrao: 120, pagamento: '30 dias', obs: 'o', cor: 2});
 });
 
 test('desiredRows: linha de paciente (empresa, nasc vazio, valor nulo, id curto)', () => {
@@ -142,7 +142,7 @@ test('E7 corrigido: depois de normalize, serieData invalida nao chega a serie_da
 // ---- rowsToRaw: do jeito que o banco devolve ----
 const resposta = () => ({
   profile: [{nome: 'Dra. Bia', tel: '1', profissao: 'E', registro: 'R', cidade: 'SP', iniciado: true}],
-  companies: [{id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', valor_padrao: 120, pagamento: '30', obs: 'o', cor: 2}],
+  companies: [{id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contato_tel: '(11) 3000-0101', valor_padrao: 120, pagamento: '30', obs: 'o', cor: 2}],
   patients: [
     {id: U(11), company_id: U(1), nome: 'Maria', nasc: '1944-03-12', tel: '1', resp_nome: 'F', resp_tel: '2', endereco: 'R', bairro: 'C', ref: 'r', valor: 150, condicoes: 'c', alergias: 'a', medicamentos: 'm', obs: 'x'},
     {id: U(12), company_id: null, nome: 'Joao', nasc: null, tel: '', resp_nome: '', resp_tel: '', endereco: '', bairro: '', ref: '', valor: null, condicoes: '', alergias: '', medicamentos: '', obs: ''}],
@@ -156,7 +156,7 @@ const resposta = () => ({
 
 test('rowsToRaw: converte as linhas do banco para o formato do app', () => {
   const {raw, p, tipoIds} = rowsToRaw(resposta());
-  assert.deepEqual(raw.companies, [{id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', valorPadrao: 120, pagamento: '30', obs: 'o', cor: 2}]);
+  assert.deepEqual(raw.companies, [{id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contatoTel: '(11) 3000-0101', valorPadrao: 120, pagamento: '30', obs: 'o', cor: 2}]);
   const [maria, joao] = raw.patients;
   assert.deepEqual([maria.empresaId, maria.respNome, maria.respTel, maria.nasc], [U(1), 'F', '2', '1944-03-12']);
   assert.deepEqual(maria.rec, {ativo: true, dias: [1, 3], hora: '09:00', tipo: 'Curativo', inicio: '2026-11-01', fim: ''});   // hora sem segundos, fim null vira ''
@@ -196,7 +196,7 @@ test('ida e volta: o que o app grava e o que ele carrega de volta e igual (200 e
   for (let it = 0; it < 200; it++) {
     const r = rng(500 + it), int = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = a => a[Math.floor(r() * a.length)];
     const dia = () => '2026-' + String(int(1, 12)).padStart(2, '0') + '-' + String(int(1, 28)).padStart(2, '0');
-    const companies = Array.from({length: int(0, 3)}, (_, i) => ({id: U(100 + i), nome: 'Emp ' + i, tipo: pick(['', 'Clinica']), contato: pick(['', 'x']), valorPadrao: pick([null, 100, 150.5]), pagamento: '', obs: '', cor: int(0, 5)}));
+    const companies = Array.from({length: int(0, 3)}, (_, i) => ({id: U(100 + i), nome: 'Emp ' + i, tipo: pick(['', 'Clinica']), contato: pick(['', 'x']), contatoTel: pick(['', '(11) 3000-0101']), valorPadrao: pick([null, 100, 150.5]), pagamento: '', obs: '', cor: int(0, 5)}));
     const patients = Array.from({length: int(1, 5)}, (_, i) => {
       const p = {id: U(200 + i), nome: 'Pac ' + i, nasc: pick(['', dia()]), tel: pick(['', '119']), respNome: '', respTel: '', endereco: pick(['', 'Rua']), bairro: '', ref: '', empresaId: pick(['', ...companies.map(c => c.id)]),
         valor: pick([null, 0, 100, 80.5]), condicoes: '', alergias: pick(['', 'dipirona']), medicamentos: '', obs: ''};

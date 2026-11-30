@@ -77,7 +77,8 @@ export function openCompany(id){
   const ps=st.S.patients.filter(p=>p.empresaId===id).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR'));
   let b='<div class="sum"><span class="av sq lg c'+(c.cor%6)+'" aria-hidden="true">'+esc(initials(c.nome))+'</span><div><h3>'+esc(c.nome)+exTag(c)+'</h3><p>'+esc(c.tipo||'Empresa')+'</p></div></div><div class="panel kv">';
   b+=kv('Valor padrão por atendimento',money(c.valorPadrao));
-  if(c.contato) b+=kvCopy('Contato',c.contato,'','Copiar contato');
+  const contato=[c.contato,c.contatoTel].filter(Boolean).join(', ');
+  if(contato) b+=kvCopy('Contato',contato,'','Copiar contato');
   if(c.pagamento) b+=kv('Pagamento',esc(c.pagamento));
   if(c.obs) b+=kv('Observações',esc(c.obs));
   b+='</div>';

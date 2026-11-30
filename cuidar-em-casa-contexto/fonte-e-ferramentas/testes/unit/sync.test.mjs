@@ -12,7 +12,7 @@ const U = n => 'aaaaaaaa-0000-4000-8000-' + String(n).padStart(12, '0');
 
 function estado() {
   return {
-    companies: [{id: U(1), nome: 'Clinica A', tipo: '', contato: '', valorPadrao: null, pagamento: '', obs: '', cor: 0}],
+    companies: [{id: U(1), nome: 'Clinica A', tipo: '', contato: '', contatoTel: '', valorPadrao: null, pagamento: '', obs: '', cor: 0}],
     patients: [
       {id: U(11), nome: 'Maria', nasc: '', empresaId: U(1), valor: 150, rec: {ativo: true, dias: [1], hora: '09:00', tipo: '', inicio: '2026-11-01', fim: ''}, recExc: ['2026-11-11', '2026-11-18']},
       {id: U(12), nome: 'Joao', nasc: '', empresaId: '', valor: 100}],

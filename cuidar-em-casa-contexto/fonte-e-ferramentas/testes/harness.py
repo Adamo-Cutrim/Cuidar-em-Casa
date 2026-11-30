@@ -67,7 +67,7 @@ TABLES = {
         'registro': (t_text(60), ''), 'cidade': (t_text(100), ''), 'iniciado': (t_bool, False), 'updated_at': (None, AUTO)}},
     'companies': {'pk': ('id',), 'cols': {
         'id': (t_uuid, AUTO), 'user_id': (t_uuid, AUTO), 'nome': (t_text(300, True), None), 'tipo': (t_text(300), ''),
-        'contato': (t_text(300), ''), 'valor_padrao': (t_num, 'null'), 'pagamento': (t_text(300), ''), 'obs': (t_text(5000), ''),
+        'contato': (t_text(300), ''), 'contato_tel': (t_text(60), ''), 'valor_padrao': (t_num, 'null'), 'pagamento': (t_text(300), ''), 'obs': (t_text(5000), ''),
         'cor': (t_small(0, 999), 0), 'created_at': (None, AUTO), 'updated_at': (None, AUTO)}},
     'patients': {'pk': ('id',), 'cols': {
         'id': (t_uuid, AUTO), 'user_id': (t_uuid, AUTO), 'company_id': (t_uuid, 'null'), 'nome': (t_text(300, True), None),

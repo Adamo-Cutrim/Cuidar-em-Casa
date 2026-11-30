@@ -4,9 +4,9 @@ export const TIPOS_EMPRESA=['Operadora de saúde','Clínica','Hospital','Empresa
 export const TIPOS_ATEND=['Consulta','Curativo','Aplicação de medicação','Fisioterapia','Coleta de exame','Avaliação'];
 export function makeDemo(){
   const comps=[
-    {id:'ex-c1',nome:'Vida Plena Saúde',tipo:'Operadora de saúde',contato:'Marcos, (00) 3000-0101',valorPadrao:180,pagamento:'Pagamento até o dia 10',obs:'',cor:0,ex:true},
-    {id:'ex-c2',nome:'Clínica Aurora',tipo:'Clínica',contato:'Dra. Paula, (00) 3000-0202',valorPadrao:150,pagamento:'Pagamento quinzenal',obs:'',cor:1,ex:true},
-    {id:'ex-c3',nome:'Cuidar+ Home Care',tipo:'Empresa de home care',contato:'Renata, (00) 3000-0303',valorPadrao:220,pagamento:'Pagamento no dia 5 do mês seguinte',obs:'Enviar relatório mensal por e-mail.',cor:2,ex:true}
+    {id:'ex-c1',nome:'Vida Plena Saúde',tipo:'Operadora de saúde',contato:'Marcos',contatoTel:'(00) 3000-0101',valorPadrao:180,pagamento:'Pagamento até o dia 10',obs:'',cor:0,ex:true},
+    {id:'ex-c2',nome:'Clínica Aurora',tipo:'Clínica',contato:'Dra. Paula',contatoTel:'(00) 3000-0202',valorPadrao:150,pagamento:'Pagamento quinzenal',obs:'',cor:1,ex:true},
+    {id:'ex-c3',nome:'Cuidar+ Home Care',tipo:'Empresa de home care',contato:'Renata',contatoTel:'(00) 3000-0303',valorPadrao:220,pagamento:'Pagamento no dia 5 do mês seguinte',obs:'Enviar relatório mensal por e-mail.',cor:2,ex:true}
   ];
   const pats=[
     {id:'ex-p1',nome:'Helena Prado',nasc:'1944-03-12',tel:'(00) 90000-0101',respNome:'Rita (filha)',respTel:'(00) 90000-0102',endereco:'Rua das Acácias, 128',bairro:'Bela Vista',ref:'Portão azul. O interfone não funciona, ligar ao chegar.',empresaId:'ex-c1',valor:180,condicoes:'Hipertensão e diabetes tipo 2. Úlcera venosa na perna esquerda.',alergias:'Dipirona',medicamentos:'Losartana 50 mg, metformina 850 mg',obs:'Rita acompanha às terças. Trocar o curativo e medir a glicemia.',ex:true},
