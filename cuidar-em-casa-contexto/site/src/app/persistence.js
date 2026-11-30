@@ -47,7 +47,7 @@ async function fetchAll(table,cols,order){
 export async function loadAll(){
   const r=await Promise.all([
     api('/rest/v1/profiles?select=nome,tel,profissao,registro,cidade,iniciado&limit=1'),
-    fetchAll('companies','id,nome,tipo,contato,valor_padrao,pagamento,obs,cor','id'),
+    fetchAll('companies','id,nome,tipo,contato,contato_tel,valor_padrao,pagamento,obs,cor','id'),
     fetchAll('patients','id,company_id,nome,nasc,tel,resp_nome,resp_tel,endereco,bairro,ref,valor,condicoes,alergias,medicamentos,obs','id'),
     fetchAll('visits','id,patient_id,data,hora,tipo,obs,status,serie_data,manual,valor_snapshot,service_type_id','data,id'),
     fetchAll('recurrences','patient_id,ativo,dias,hora,tipo,inicio,fim,service_type_id','patient_id'),

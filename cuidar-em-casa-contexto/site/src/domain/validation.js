@@ -37,7 +37,7 @@ export function normPatient(p){
 export function normCompany(c){
   if(!c||typeof c!=='object') return null;
   const n=Number(c.cor);
-  const o={id:sid(c.id)||uid(),nome:TXT(c.nome),tipo:TXT(c.tipo),contato:TXT(c.contato),valorPadrao:numOrNull(c.valorPadrao),pagamento:TXT(c.pagamento),obs:TXT(c.obs,LONG),cor:Number.isInteger(n)&&n>=0&&n<1000?n:0};
+  const o={id:sid(c.id)||uid(),nome:TXT(c.nome),tipo:TXT(c.tipo),contato:TXT(c.contato),contatoTel:TXT(c.contatoTel,60),valorPadrao:numOrNull(c.valorPadrao),pagamento:TXT(c.pagamento),obs:TXT(c.obs,LONG),cor:Number.isInteger(n)&&n>=0&&n<1000?n:0};
   if(c.ex===true) o.ex=true;
   keepExtra(c,o,KNOWN.company);return o;
 }

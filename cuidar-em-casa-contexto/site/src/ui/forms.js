@@ -32,7 +32,7 @@ export function patientForm(p,companyId){
     '<fieldset><legend>Dados do paciente</legend>'+
     '<label for="p-nome">Nome completo</label><input id="p-nome" name="nome" autocomplete="off" autocapitalize="words" value="'+val(p.nome)+'">'+
     '<label for="p-nasc">Nascimento</label>'+dateField('p-nasc','nasc',p.nasc,{clear:true})+'<label for="p-tel">Telefone</label><input id="p-tel" name="tel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.tel))+'" value="'+val(telParaCampo(p.tel))+'">'+
-    '<div class="two"><div><label for="p-rn">Responsável</label><input id="p-rn" name="respNome" autocomplete="off" autocapitalize="words" placeholder="Nome e parentesco" value="'+val(p.respNome)+'"></div><div><label for="p-rt">Telefone do responsável</label><input id="p-rt" name="respTel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.respTel))+'" value="'+val(telParaCampo(p.respTel))+'"></div></div></fieldset>'+
+    '<div class="two tels"><div><label for="p-rn">Responsável</label><input id="p-rn" name="respNome" autocomplete="off" autocapitalize="words" placeholder="Nome e parentesco" value="'+val(p.respNome)+'"></div><div><label for="p-rt">Telefone do responsável</label><input id="p-rt" name="respTel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.respTel))+'" value="'+val(telParaCampo(p.respTel))+'"></div></div></fieldset>'+
     '<fieldset><legend>Endereço</legend>'+
     '<label for="p-end">Rua e número</label><input id="p-end" name="endereco" autocomplete="off" autocapitalize="words" value="'+val(p.endereco)+'">'+
     '<label for="p-bai">Bairro</label><input id="p-bai" name="bairro" autocomplete="off" autocapitalize="words" value="'+val(p.bairro)+'">'+
@@ -70,7 +70,8 @@ export function companyForm(c){
   const b='<form id="f-company" novalidate data-id="'+val(c.id)+'">'+
     '<label for="c-nome">Nome da empresa</label><input id="c-nome" name="nome" autocomplete="off" autocapitalize="words" value="'+val(c.nome)+'">'+
     '<label for="c-tipo">Tipo</label><select id="c-tipo" name="tipo">'+TIPOS_EMPRESA.map(t=>opt(t,t,(c.tipo||TIPOS_EMPRESA[0])===t)).join('')+'</select>'+
-    '<label for="c-con">Contato</label><input id="c-con" name="contato" autocomplete="off" placeholder="Nome e telefone" value="'+val(c.contato)+'">'+
+    '<div class="two tels"><div><label for="c-con">Nome do contato</label><input id="c-con" name="contato" autocomplete="off" autocapitalize="words" placeholder="Ex.: Marcos" value="'+val(c.contato)+'"></div>'+
+    '<div><label for="c-ctel">Telefone do contato</label><input id="c-ctel" name="contatoTel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(c.contatoTel))+'" value="'+val(telParaCampo(c.contatoTel))+'"></div></div>'+
     '<label for="c-val">Valor padrão por atendimento (R$)</label><input id="c-val" name="valorPadrao" inputmode="decimal" data-kind="money" autocomplete="off" placeholder="Ex.: 180,00" value="'+moneyIn(c.valorPadrao)+'"><p class="hint">Aparece sugerido ao vincular um paciente a esta empresa.</p>'+
     '<label for="c-pag">Pagamento</label><input id="c-pag" name="pagamento" autocomplete="off" placeholder="Ex.: Pagamento até o dia 10" value="'+val(c.pagamento)+'">'+
     '<label for="c-obs">Observações</label><textarea id="c-obs" name="obs">'+val(c.obs)+'</textarea>'+
@@ -216,7 +217,8 @@ export function saveCompany(f){
   if(!o.nome) return fail(f,'Informe o nome da empresa.','nome');
   const valor=parseMoney(o.valorPadrao);
   if(valor!==null&&isNaN(valor)) return fail(f,'Informe um valor válido, como 180,00.','valorPadrao');
-  const data={nome:o.nome,tipo:o.tipo,contato:o.contato,valorPadrao:valor,pagamento:o.pagamento,obs:o.obs};
+  const contatoTel=telDoCampo(f,'contatoTel');if(contatoTel===null) return fail(f,TEL_ERRO,'contatoTel');
+  const data={nome:o.nome,tipo:o.tipo,contato:o.contato,contatoTel:contatoTel,valorPadrao:valor,pagamento:o.pagamento,obs:o.obs};
   const id=f.dataset.id;
   if(id){const c=findCompany(id);if(c) Object.assign(c,data);}
   else st.S.companies.push(Object.assign({id:uid(),cor:st.S.companies.length%6},data));
