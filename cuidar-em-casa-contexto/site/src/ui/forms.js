@@ -8,6 +8,7 @@ import {WD,WDL,addDays,brToIso,fromIso,iso,nowKey,pad,startOfWeek} from '../core
 import {uid} from '../core/ids.js';
 import {LIM} from '../core/limits.js';
 import {parseMoney} from '../core/money.js';
+import {formatTel,telCompleto,telParaCampo} from '../core/telefone.js';
 import {cleanName,esc,norm} from '../core/text.js';
 import {setStatus,snapshotValue} from '../domain/visit.js';
 import {avatar,exTag,tipoField} from './bits.js';
@@ -19,7 +20,7 @@ import {renderAll} from './views.js';
 /* ---------- formulários ---------- */
 export const opt=(v,l,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(l)+'</option>';
 export const val=x=>esc(x==null?'':x);
-const moneyIn=n=>n==null||n===''?'':String(n).replace('.',',');
+export const moneyIn=n=>n==null||n===''||isNaN(Number(n))?'':Number(n).toFixed(2).replace('.',',');   /* 150 -> 150,00 */
 
 export function patientForm(p,companyId){
   p=p||{};
@@ -29,17 +30,17 @@ export function patientForm(p,companyId){
   const dayChecks=[1,2,3,4,5,6,0].map(d=>'<label class="dpick"><input type="checkbox" name="dia" value="'+d+'" aria-label="'+WDL[d]+'"'+(r&&r.dias.indexOf(d)>-1?' checked':'')+'><span>'+WD[d]+'</span></label>').join('');
   const b='<form id="f-patient" novalidate data-id="'+val(p.id)+'">'+
     '<fieldset><legend>Dados do paciente</legend>'+
-    '<label for="p-nome">Nome completo</label><input id="p-nome" name="nome" autocomplete="off" value="'+val(p.nome)+'">'+
-    '<label for="p-nasc">Nascimento</label>'+dateField('p-nasc','nasc',p.nasc,{clear:true})+'<label for="p-tel">Telefone</label><input id="p-tel" name="tel" type="tel" inputmode="tel" autocomplete="off" value="'+val(p.tel)+'">'+
-    '<div class="two"><div><label for="p-rn">Responsável</label><input id="p-rn" name="respNome" autocomplete="off" placeholder="Nome e parentesco" value="'+val(p.respNome)+'"></div><div><label for="p-rt">Telefone do responsável</label><input id="p-rt" name="respTel" type="tel" inputmode="tel" autocomplete="off" value="'+val(p.respTel)+'"></div></div></fieldset>'+
+    '<label for="p-nome">Nome completo</label><input id="p-nome" name="nome" autocomplete="off" autocapitalize="words" value="'+val(p.nome)+'">'+
+    '<label for="p-nasc">Nascimento</label>'+dateField('p-nasc','nasc',p.nasc,{clear:true})+'<label for="p-tel">Telefone</label><input id="p-tel" name="tel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.tel))+'" value="'+val(telParaCampo(p.tel))+'">'+
+    '<div class="two"><div><label for="p-rn">Responsável</label><input id="p-rn" name="respNome" autocomplete="off" autocapitalize="words" placeholder="Nome e parentesco" value="'+val(p.respNome)+'"></div><div><label for="p-rt">Telefone do responsável</label><input id="p-rt" name="respTel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.respTel))+'" value="'+val(telParaCampo(p.respTel))+'"></div></div></fieldset>'+
     '<fieldset><legend>Endereço</legend>'+
-    '<label for="p-end">Rua e número</label><input id="p-end" name="endereco" autocomplete="off" value="'+val(p.endereco)+'">'+
-    '<label for="p-bai">Bairro</label><input id="p-bai" name="bairro" autocomplete="off" value="'+val(p.bairro)+'">'+
+    '<label for="p-end">Rua e número</label><input id="p-end" name="endereco" autocomplete="off" autocapitalize="words" value="'+val(p.endereco)+'">'+
+    '<label for="p-bai">Bairro</label><input id="p-bai" name="bairro" autocomplete="off" autocapitalize="words" value="'+val(p.bairro)+'">'+
     '<label for="p-ref">Como chegar e acessar</label><textarea id="p-ref" name="ref" placeholder="Ponto de referência, portaria, interfone, animais">'+val(p.ref)+'</textarea></fieldset>'+
     '<fieldset><legend>Atendimento</legend>'+
     '<label for="p-emp">Empresa</label><select id="p-emp" name="empresaId">'+opt('','Particular (sem empresa)',!emp)+comps+'</select>'+
     (st.S.companies.length?'':'<p class="hint">Cadastre empresas na aba Empresas para vinculá-las aqui.</p>')+
-    '<label for="p-val">Valor por atendimento (R$)</label><input id="p-val" name="valor" inputmode="decimal" autocomplete="off" placeholder="Ex.: 150,00" value="'+moneyIn(p.valor)+'"></fieldset>'+
+    '<label for="p-val">Valor por atendimento (R$)</label><input id="p-val" name="valor" inputmode="decimal" data-kind="money" autocomplete="off" placeholder="Ex.: 150,00" value="'+moneyIn(p.valor)+'"></fieldset>'+
     '<fieldset><legend>Atendimento recorrente</legend>'+
     '<label class="check" for="p-rec"><input type="checkbox" id="p-rec" name="recAtivo"'+(r?' checked':'')+'><span>Atendido toda semana</span></label>'+
     '<div id="rec-box"'+(r?'':' hidden')+'>'+
@@ -67,10 +68,10 @@ export function patientForm(p,companyId){
 export function companyForm(c){
   c=c||{};
   const b='<form id="f-company" novalidate data-id="'+val(c.id)+'">'+
-    '<label for="c-nome">Nome da empresa</label><input id="c-nome" name="nome" autocomplete="off" value="'+val(c.nome)+'">'+
+    '<label for="c-nome">Nome da empresa</label><input id="c-nome" name="nome" autocomplete="off" autocapitalize="words" value="'+val(c.nome)+'">'+
     '<label for="c-tipo">Tipo</label><select id="c-tipo" name="tipo">'+TIPOS_EMPRESA.map(t=>opt(t,t,(c.tipo||TIPOS_EMPRESA[0])===t)).join('')+'</select>'+
     '<label for="c-con">Contato</label><input id="c-con" name="contato" autocomplete="off" placeholder="Nome e telefone" value="'+val(c.contato)+'">'+
-    '<label for="c-val">Valor padrão por atendimento (R$)</label><input id="c-val" name="valorPadrao" inputmode="decimal" autocomplete="off" placeholder="Ex.: 180,00" value="'+moneyIn(c.valorPadrao)+'"><p class="hint">Aparece sugerido ao vincular um paciente a esta empresa.</p>'+
+    '<label for="c-val">Valor padrão por atendimento (R$)</label><input id="c-val" name="valorPadrao" inputmode="decimal" data-kind="money" autocomplete="off" placeholder="Ex.: 180,00" value="'+moneyIn(c.valorPadrao)+'"><p class="hint">Aparece sugerido ao vincular um paciente a esta empresa.</p>'+
     '<label for="c-pag">Pagamento</label><input id="c-pag" name="pagamento" autocomplete="off" placeholder="Ex.: Pagamento até o dia 10" value="'+val(c.pagamento)+'">'+
     '<label for="c-obs">Observações</label><textarea id="c-obs" name="obs">'+val(c.obs)+'</textarea>'+
     '<p class="err" id="f-err" role="alert"></p>'+
@@ -148,6 +149,14 @@ export function saveTipo(f){
   renderAll();openTipos();
   toast(old?'Tipo atualizado.':'Tipo criado.');
 }
+/* Telefone: vazio, sem mudança (texto antigo escrito de outro jeito) ou completo com DDD. Devolve o valor a gravar, ou null se recusado. */
+export function telDoCampo(f,name){
+  const el=f.elements[name];if(!el) return '';
+  const v=el.value.trim();
+  if(!v||v===el.dataset.orig) return v;
+  return telCompleto(v)?formatTel(v):null;
+}
+export const TEL_ERRO='Informe o telefone com DDD, como (11) 98765-4321.';
 export function fail(f,msg,field){
   const e=$('#f-err');if(e) e.textContent=msg;
   const x=f.elements[field];if(x&&x.focus) x.focus();else if(x&&x[0]) x[0].focus();
@@ -170,6 +179,9 @@ export function savePatient(f){
   const valor=parseMoney(o.valor);
   if(valor!==null&&isNaN(valor)) return fail(f,'Informe um valor válido, como 150,00.','valor');
   if(o.nasc==='invalid') return fail(f,'Informe a data de nascimento como dia/mês/ano, por exemplo 12/03/1944.','nasc');
+  const tel=telDoCampo(f,'tel');if(tel===null) return fail(f,TEL_ERRO,'tel');
+  const respTel=telDoCampo(f,'respTel');if(respTel===null) return fail(f,TEL_ERRO,'respTel');
+  o.tel=tel;o.respTel=respTel;
   let rec=null;
   if(f.elements.recAtivo&&f.elements.recAtivo.checked){
     const dias=Array.prototype.map.call(f.querySelectorAll('input[name="dia"]:checked'),x=>Number(x.value)).sort((a,b)=>a-b);

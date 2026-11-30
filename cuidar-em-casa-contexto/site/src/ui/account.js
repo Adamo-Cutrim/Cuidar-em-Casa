@@ -6,11 +6,12 @@ import {SB,api,clearSes,readSes,sbSignIn,sbSignUp,storeSes} from '../app/session
 import {auth,ui,wipeAppStorage} from '../app/state.js';
 import {st} from '../app/store.js';
 import {LIM} from '../core/limits.js';
+import {telParaCampo} from '../core/telefone.js';
 import {cleanName,esc,initials} from '../core/text.js';
 import {errMsg,nowSec,readHashSession} from '../data/supabase.js';
 import {emptySnap} from '../data/sync.js';
 import {$,ic} from './dom.js';
-import {fail,val} from './forms.js';
+import {TEL_ERRO,fail,telDoCampo,val} from './forms.js';
 import {askBlock,closeSheet,openSheet,toast} from './sheet.js';
 import {renderAll} from './views.js';
 /* ---------- conta e acesso ----------
@@ -50,7 +51,7 @@ function renderGate(){
       '<p class="err" id="f-err" role="alert"></p><div class="sheet-actions"><button type="submit" class="btn primary">Salvar nova senha</button></div></form>';
   }else if(m==='criar'){
     h+='<h1 id="gate-h" tabindex="-1">Criar conta</h1><p class="sub">Crie uma conta para guardar os dados dos seus pacientes com segurança.</p>'+
-      '<form id="f-criar" class="gate-form" novalidate><label for="a-nome">Seu nome</label><input id="a-nome" name="nome" autocomplete="name" maxlength="80">'+
+      '<form id="f-criar" class="gate-form" novalidate><label for="a-nome">Seu nome</label><input id="a-nome" name="nome" autocapitalize="words" autocomplete="name" maxlength="80">'+
       '<label for="a-email">E-mail</label><input id="a-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" maxlength="120">'+
       pwField('a-senha','senha','Senha','new-password')+'<p class="hint">Use pelo menos 8 caracteres, com letras maiúsculas e minúsculas, números e símbolos.</p>'+
       pwField('a-conf','conf','Repita a senha','new-password')+
@@ -193,12 +194,12 @@ export function openProfile(){
   const c=auth.conta||{nome:'',email:''},pf=st.S.perfil||{};
   const b='<div class="sum"><span class="av lg c0" aria-hidden="true">'+esc(initials(c.nome))+'</span><div><h3 class="sum-name">'+esc(c.nome)+'</h3><p class="sub sum-sub">'+esc(c.email)+'</p></div></div>'+
     '<form id="f-perfil" novalidate>'+
-    '<label for="pf-nome">Nome</label><input id="pf-nome" name="nome" autocomplete="name" maxlength="'+LIM.nome+'" value="'+val(c.nome)+'">'+
+    '<label for="pf-nome">Nome</label><input id="pf-nome" name="nome" autocomplete="name" autocapitalize="words" maxlength="'+LIM.nome+'" value="'+val(c.nome)+'">'+
     '<label for="pf-email">E-mail</label><input id="pf-email" type="email" value="'+val(c.email)+'" readonly aria-describedby="pf-email-h"><p class="hint" id="pf-email-h">É o e-mail que você usa para entrar. Ele não pode ser alterado aqui.</p>'+
-    '<label for="pf-tel">Telefone</label><input id="pf-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="'+LIM.tel+'" value="'+val(pf.tel)+'">'+
+    '<label for="pf-tel">Telefone</label><input id="pf-tel" name="tel" type="tel" inputmode="tel" data-kind="tel" autocomplete="tel" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(pf.tel))+'" value="'+val(telParaCampo(pf.tel))+'">'+
     '<label for="pf-prof">Profissão</label><input id="pf-prof" name="profissao" list="pf-profs" maxlength="'+LIM.profissao+'" placeholder="Ex.: Enfermeira" value="'+val(pf.profissao)+'"><datalist id="pf-profs">'+['Enfermeiro(a)','Técnico(a) de enfermagem','Fisioterapeuta','Médico(a)','Fonoaudiólogo(a)','Nutricionista','Psicólogo(a)','Terapeuta ocupacional','Cuidador(a)'].map(x=>'<option value="'+esc(x)+'"></option>').join('')+'</datalist>'+
-    '<label for="pf-reg">Registro profissional</label><input id="pf-reg" name="registro" maxlength="'+LIM.registro+'" placeholder="Ex.: COREN 000000" value="'+val(pf.registro)+'">'+
-    '<label for="pf-cid">Cidade ou região de atuação</label><input id="pf-cid" name="cidade" maxlength="'+LIM.cidade+'" value="'+val(pf.cidade)+'">'+
+    '<label for="pf-reg">Registro profissional</label><input id="pf-reg" name="registro" autocapitalize="characters" maxlength="'+LIM.registro+'" placeholder="Ex.: COREN 000000" value="'+val(pf.registro)+'">'+
+    '<label for="pf-cid">Cidade ou região de atuação</label><input id="pf-cid" name="cidade" autocapitalize="words" maxlength="'+LIM.cidade+'" value="'+val(pf.cidade)+'">'+
     '<p class="err" id="f-err" role="alert"></p><div class="sheet-actions"><button type="submit" class="btn primary">Salvar perfil</button></div></form>'+
     '<div class="sec"><h3>Seus dados</h3><p class="hint">Seus dados ficam salvos na sua conta e são copiados automaticamente todos os dias, de forma protegida. Você não precisa fazer nada.</p></div>'+
     '<div class="sec"><h3>Segurança</h3><div class="sheet-actions"><button type="button" class="btn" data-action="open-password">'+ic('lock')+'Alterar senha</button><button type="button" class="btn" data-action="logout">'+ic('logout')+'Sair da conta</button></div></div>'+
@@ -208,7 +209,8 @@ export function openProfile(){
 export function saveProfile(f){
   const nome=cleanName(fv(f,'nome'));
   if(!nome) return fail(f,'Informe seu nome.','nome');
-  st.S.perfil={nome:nome,tel:cleanName(fv(f,'tel')),profissao:cleanName(fv(f,'profissao')),registro:cleanName(fv(f,'registro')),cidade:cleanName(fv(f,'cidade'))};
+  const tel=telDoCampo(f,'tel');if(tel===null) return fail(f,TEL_ERRO,'tel');
+  st.S.perfil={nome:nome,tel:cleanName(tel),profissao:cleanName(fv(f,'profissao')),registro:cleanName(fv(f,'registro')),cidade:cleanName(fv(f,'cidade'))};
   if(auth.conta) auth.conta.nome=nome;
   commit();closeSheet(true);st.lastFocus=null;
   toast('Perfil atualizado.');
