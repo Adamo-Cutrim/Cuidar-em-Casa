@@ -4,14 +4,15 @@ import {commit} from '../app/persistence.js';
 import {HEALTH_KEY,HIDE_KEY,ui,writeLocal} from '../app/state.js';
 import {st} from '../app/store.js';
 import {addDays,brToIso,fromIso,iso,startOfWeek} from '../core/dates.js';
+import {parseMoney} from '../core/money.js';
 import {norm} from '../core/text.js';
 import {setStatus} from '../domain/visit.js';
 import {boot,doCriar,doEntrar,doNova,doReset,doSenha,doExcluir,openConfig,openExcluir,openMenu,openPassword,openProfile,openSoon,sair,saveProfile,showGate} from './account.js';
 import {tipoOptions} from './bits.js';
 import {openCompany,openPatient,openVisit} from './details.js';
 import {$} from './dom.js';
-import {calClose,calOpen,calRender,calSet,maskDate,maskTime,parseTime,timeApply,timeOpen,timeSync,wheelGo,wheelIdx} from './fields.js';
-import {companyForm,linkForm,openTipos,patientForm,saveCompany,saveLink,savePatient,saveTipo,saveVisit,tipoForm,visitForm} from './forms.js';
+import {calClose,calOpen,calRender,calSet,maskDate,maskTel,maskTime,parseTime,timeApply,timeOpen,timeSync,wheelGo,wheelIdx} from './fields.js';
+import {companyForm,linkForm,moneyIn,openTipos,patientForm,saveCompany,saveLink,savePatient,saveTipo,saveVisit,tipoForm,visitForm} from './forms.js';
 import {dlRef,openReport,repInit,repRender,repSetMonth} from './report.js';
 import {clearMove,closeSheet,copyText,toast} from './sheet.js';
 import {renderAll,renderPatientList,renderTop,renderView} from './views.js';
@@ -199,6 +200,7 @@ document.addEventListener('input',function(e){
   const t=e.target;
   if(t&&t.id==='q'){ui.q=t.value;renderPatientList();}
   if(t&&t.dataset&&t.dataset.role==='link-q'){const q=norm(t.value);document.querySelectorAll('#lk-list .lrow').forEach(function(l){l.parentNode.hidden=q&&l.dataset.n.indexOf(q)<0;});}
+  else if(t&&t.dataset&&t.dataset.kind==='tel') maskTel(t);
   else if(t&&t.dataset&&t.dataset.kind==='time'){
     maskTime(t);
     const w=t.closest('.datef');
@@ -230,6 +232,13 @@ document.addEventListener('change',function(e){
     box.hidden=!show;
     if(show){const i=$('input',box);if(i) i.focus();}
   }
+});
+/* Dinheiro: ao sair do campo, mostra com centavos (150 -> 150,00). Valor inválido fica como está; o aviso vem ao salvar. */
+document.addEventListener('focusout',function(e){
+  const t=e.target;
+  if(!t||t.dataset==null||t.dataset.kind!=='money') return;
+  const v=parseMoney(t.value);
+  if(v!==null&&!isNaN(v)) t.value=moneyIn(v);
 });
 document.addEventListener('keydown',function(e){
   const t=e.target;

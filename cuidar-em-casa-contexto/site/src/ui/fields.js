@@ -1,6 +1,7 @@
 /* Campos de data e hora: digitar, calendário e roda de rolagem; rótulos da semana e do dia. */
 import {ui} from '../app/state.js';
 import {MON,WD,WDL,addDays,brToIso,fromIso,iso,isoToBr,pad} from '../core/dates.js';
+import {formatTel} from '../core/telefone.js';
 import {esc} from '../core/text.js';
 import {$,ic} from './dom.js';
 export function weekLabel(){
@@ -47,6 +48,18 @@ export function timeField(id,name,value){
     '<button type="button" class="datef-btn" data-action="open-time" aria-label="Abrir seletor de horário" aria-expanded="false" aria-controls="tp-'+id+'">'+ic('down')+'</button></div>'+
     '<div class="cal" id="tp-'+id+'" role="group" aria-label="Escolher horário" hidden><div class="wheels"><div class="wheel-band" aria-hidden="true"></div>'+wheel('Horas',24)+'<span class="wheel-sep" aria-hidden="true">:</span>'+wheel('Minutos',60)+'</div>'+
     '<div class="cal-foot"><button type="button" class="btn small ghost" data-action="time-done">Concluir</button></div></div></div>';
+}
+/* Telefone: (DD) NNNNN-NNNN enquanto digita, mantendo o cursor depois do mesmo dígito. */
+export function maskTel(el){
+  const raw=el.value,pos=el.selectionStart==null?raw.length:el.selectionStart;
+  const before=raw.slice(0,pos).replace(/\D/g,'').length;
+  const out=formatTel(raw);
+  if(out===raw) return;
+  el.value=out;
+  let n=0,i=0;
+  const alvo=Math.min(before,out.replace(/\D/g,'').length);
+  while(i<out.length&&n<alvo){if(/\d/.test(out.charAt(i))) n++;i++;}
+  try{el.setSelectionRange(i,i);}catch(e){}
 }
 export function maskTime(el){
   const raw=el.value;
