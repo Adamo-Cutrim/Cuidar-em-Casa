@@ -17,6 +17,7 @@ import {avatar,exTag,tipoField} from './bits.js';
 import {openCompany} from './details.js';
 import {$,ic} from './dom.js';
 import {dateField,parseTime,timeField} from './fields.js';
+import {focusTarget} from './picker.js';
 import {askBlock,askMove,closeSheet,moveBlock,openSheet,toast} from './sheet.js';
 import {renderAll} from './views.js';
 /* ---------- formulários ---------- */
@@ -195,7 +196,7 @@ export function telDoCampo(f,name){
 export const TEL_ERRO='Informe o telefone com DDD, como (11) 98765-4321.';
 export function fail(f,msg,field){
   const e=$('#f-err');if(e) e.textContent=msg;
-  const x=f.elements[field];if(x&&x.focus) x.focus();else if(x&&x[0]) x[0].focus();
+  const x=f.elements[field];if(x&&x.focus) focusTarget(x).focus();else if(x&&x[0]) x[0].focus();
 }
 function readForm(f){
   const o={};

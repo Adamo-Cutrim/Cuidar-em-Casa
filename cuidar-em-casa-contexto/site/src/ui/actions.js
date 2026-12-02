@@ -13,6 +13,7 @@ import {openCompany,openPatient,openVisit} from './details.js';
 import {$} from './dom.js';
 import {calClose,calOpen,calRender,calSet,maskCep,maskDate,maskTel,maskTime,parseTime,timeApply,timeOpen,timeSync,wheelGo,wheelIdx} from './fields.js';
 import {cepVerifica,companyForm,linkForm,moneyIn,openTipos,patientForm,saveCompany,saveLink,savePatient,saveTipo,saveVisit,tipoForm,visitForm} from './forms.js';
+import {focusTarget,pkEscape,pkPick,pkSync,pkToggle,sugPick} from './picker.js';
 import {dlRef,openReport,repInit,repRender,repSetMonth} from './report.js';
 import {clearMove,closeSheet,copyText,toast} from './sheet.js';
 import {renderAll,renderPatientList,renderTop,renderView} from './views.js';
@@ -107,8 +108,8 @@ const A={
     const nome=addTipo(inp.value);
     if(!nome){if(err) err.textContent='Digite o nome do novo tipo.';inp.focus();return;}
     if(err) err.textContent='';
-    sel.innerHTML=tipoOptions(nome);sel.value=nome;
-    inp.value='';$('.tipo-new',box).hidden=true;sel.focus();
+    sel.innerHTML=tipoOptions(nome);sel.value=nome;pkSync(sel);
+    inp.value='';$('.tipo-new',box).hidden=true;focusTarget(sel).focus();
     toast('Tipo criado.');
   },
   'open-visit':function(el){openVisit(el.dataset.id);},
@@ -171,6 +172,9 @@ const A={
     wheelGo(wh,Array.prototype.indexOf.call(wh.querySelectorAll('.wi'),el),false);
   },
   'time-done':function(el){const w=el.closest('.datef');timeApply(w);calClose(w,true);},
+  'pk-open':function(el){pkToggle(el);},
+  'pk-pick':function(el){pkPick(el);},
+  'sug-pick':function(el){sugPick(el);},
   'close-sheet':function(){closeSheet();}
 };
 
@@ -247,6 +251,7 @@ document.addEventListener('keydown',function(e){
   const t=e.target;
   if(e.key==='Enter'&&t&&t.dataset&&t.dataset.role==='tipo-new'){e.preventDefault();A['tipo-add'](t);return;}
   if(e.key==='Escape'){
+    if(pkEscape()) return;
     const open=Array.prototype.find.call(document.querySelectorAll('.datef'),w=>!$('.cal',w).hidden);
     if(open){calClose(open,true);return;}
     if($('#sheet-root').firstChild) closeSheet();
