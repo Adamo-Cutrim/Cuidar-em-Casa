@@ -23,7 +23,7 @@ rm -rf "$AQUI/site_test"; cp -r "$AQUI/../../site" "$AQUI/site_test"
 REAL="ynbqblvdtgwabczbssfp.supabase.co"
 grep -rl "$REAL" "$AQUI/site_test" | while read -r f; do sed -i "s#https://$REAL#http://127.0.0.1:8766#g" "$f"; done
 REAL_CEP="viacep.com.br"
-grep -rl "$REAL_CEP" "$AQUI/site_test" | while read -r f; do sed -i "s#https://$REAL_CEP#http://127.0.0.1:8766#g" "$f"; done
+grep -rl "$REAL_CEP" "$AQUI/site_test" | while read -r f; do sed -i "s#https://$REAL_CEP#http://127.0.0.1:8767#g" "$f"; done
 if grep -rq "$REAL_CEP" "$AQUI/site_test"; then echo "ERRO: o site de teste ainda aponta para o ViaCEP real:"; grep -rl "$REAL_CEP" "$AQUI/site_test"; exit 1; fi
 if grep -rq "$REAL" "$AQUI/site_test"; then echo "ERRO: o site de teste ainda aponta para o Supabase real:"; grep -rl "$REAL" "$AQUI/site_test"; exit 1; fi
 # CSP_ESTRITA=1: testa com style-src sem 'unsafe-inline' (como ficaria a producao depois da E3).
