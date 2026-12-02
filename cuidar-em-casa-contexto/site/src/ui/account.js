@@ -12,6 +12,7 @@ import {errMsg,nowSec,readHashSession} from '../data/supabase.js';
 import {emptySnap} from '../data/sync.js';
 import {$,ic} from './dom.js';
 import {TEL_ERRO,fail,telDoCampo,val} from './forms.js';
+import {sugField} from './picker.js';
 import {askBlock,closeSheet,openSheet,toast} from './sheet.js';
 import {renderAll} from './views.js';
 /* ---------- conta e acesso ----------
@@ -197,7 +198,7 @@ export function openProfile(){
     '<label for="pf-nome">Nome</label><input id="pf-nome" name="nome" autocomplete="name" autocapitalize="words" maxlength="'+LIM.nome+'" value="'+val(c.nome)+'">'+
     '<label for="pf-email">E-mail</label><input id="pf-email" type="email" value="'+val(c.email)+'" readonly aria-describedby="pf-email-h"><p class="hint" id="pf-email-h">É o e-mail que você usa para entrar. Ele não pode ser alterado aqui.</p>'+
     '<label for="pf-tel">Telefone</label><input id="pf-tel" name="tel" type="tel" inputmode="tel" data-kind="tel" autocomplete="tel" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(pf.tel))+'" value="'+val(telParaCampo(pf.tel))+'">'+
-    '<label for="pf-prof">Profissão</label><input id="pf-prof" name="profissao" list="pf-profs" maxlength="'+LIM.profissao+'" placeholder="Ex.: Enfermeira" value="'+val(pf.profissao)+'"><datalist id="pf-profs">'+['Enfermeiro(a)','Técnico(a) de enfermagem','Fisioterapeuta','Médico(a)','Fonoaudiólogo(a)','Nutricionista','Psicólogo(a)','Terapeuta ocupacional','Cuidador(a)'].map(x=>'<option value="'+esc(x)+'"></option>').join('')+'</datalist>'+
+    '<label for="pf-prof">Profissão</label>'+sugField('pf-prof','profissao',pf.profissao,['Enfermeiro(a)','Técnico(a) de enfermagem','Fisioterapeuta','Médico(a)','Fonoaudiólogo(a)','Nutricionista','Psicólogo(a)','Terapeuta ocupacional','Cuidador(a)'],'maxlength="'+LIM.profissao+'" placeholder="Ex.: Enfermeira"')+''+
     '<label for="pf-reg">Registro profissional</label><input id="pf-reg" name="registro" autocapitalize="characters" maxlength="'+LIM.registro+'" placeholder="Ex.: COREN 000000" value="'+val(pf.registro)+'">'+
     '<label for="pf-cid">Cidade ou região de atuação</label><input id="pf-cid" name="cidade" autocapitalize="words" maxlength="'+LIM.cidade+'" value="'+val(pf.cidade)+'">'+
     '<p class="err" id="f-err" role="alert"></p><div class="sheet-actions"><button type="submit" class="btn primary">Salvar perfil</button></div></form>'+

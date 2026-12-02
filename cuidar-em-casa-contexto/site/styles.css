@@ -319,6 +319,22 @@ body.locked .app,body.locked .tabbar{display:none}
 .datef-btn[aria-expanded="true"]{background:var(--accent);color:#fff}
 .datef-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
 .cal{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 8px 6px}
+/* Listas de escolha (picker.js): botão igual aos campos e painel igual ao do calendário. A <select> original fica escondida. */
+.pk,.sug{position:relative}
+select.pk-native{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
+.pk-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px 10px 12px;border:1px solid var(--field-strong);border-radius:12px;background:var(--surface);color:var(--ink);font-size:var(--fs-md);font-weight:400;text-align:left}
+.pk-btn:focus-visible{outline:2px solid transparent;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pk-btn[aria-expanded="true"]{border-color:var(--accent)}
+.pk-val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-btn .i{width:20px;height:20px;transition:transform .2s}
+.pk-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
+.pk-list{max-height:296px;overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.pk-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:var(--fs-md);text-align:left}
+.pk-opt:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.pk-opt[aria-selected="true"]{background:var(--accent-soft);color:#0F4E44;font-weight:650}
+.pk-opt .i{width:18px;height:18px;stroke-width:2.6;flex:none}
+.pk-opt.pk-new{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;color:var(--accent);font-weight:650}
+@media (hover:hover){.pk-opt:hover:not([aria-selected="true"]){background:var(--bg)}}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .cal-title{flex:1;text-align:center;font:650 var(--fs-lg) var(--display)}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}

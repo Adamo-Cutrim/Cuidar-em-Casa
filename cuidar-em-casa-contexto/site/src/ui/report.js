@@ -7,6 +7,7 @@ import {esc,pl} from '../core/text.js';
 import {money} from './bits.js';
 import {$,dlFile,ic} from './dom.js';
 import {dateField} from './fields.js';
+import {enhanceSelects,focusTarget} from './picker.js';
 import {openSheet} from './sheet.js';
 /* ---------- relatório de faturamento ----------
    Valor de cada atendimento realizado = o valor guardado quando foi marcado como realizado (v18a); agendado = valor atual do paciente. Feito = realizado. Agendado = previsto.
@@ -58,6 +59,7 @@ export function repRender(focusId){
   }
   h+='<button type="button" class="btn ghost" data-action="close-sheet">Fechar</button></div>';
   root.innerHTML=h;
+  enhanceSelects(root);
   if(sc) sc.scrollTop=y;
-  if(focusId){const e=document.getElementById(focusId);if(e) try{e.focus({preventScroll:true});}catch(x){}}
+  if(focusId){const e=focusTarget(document.getElementById(focusId));if(e) try{e.focus({preventScroll:true});}catch(x){}}
 }

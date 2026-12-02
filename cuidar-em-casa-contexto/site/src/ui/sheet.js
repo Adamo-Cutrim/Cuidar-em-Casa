@@ -3,6 +3,7 @@ import {st} from '../app/store.js';
 import {LONG,SHORT} from '../core/limits.js';
 import {esc} from '../core/text.js';
 import {$,ic} from './dom.js';
+import {enhanceSelects} from './picker.js';
 function setInert(on){
   ['#app','#fab','#tabbar'].forEach(function(s){const e=$(s);if(e){if(on) e.setAttribute('inert','');else e.removeAttribute('inert');}});
   document.body.style.overflow=on?'hidden':'';
@@ -19,6 +20,7 @@ export function openSheet(title,body){
   else st.lastFocus=document.activeElement;
   $('#sheet-root').innerHTML='<div class="scrim" data-action="close-sheet"></div><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title" tabindex="-1">'+esc(title)+'</h2><button type="button" class="icon-btn" data-action="close-sheet" aria-label="Fechar">'+ic('x')+'</button></div><div class="sheet-body">'+body+'</div></section>';
   applyLimits($('#sheet-root'));
+  enhanceSelects($('#sheet-root'));
   setInert(true);
   const h=$('#sheet-title');if(h) h.focus();
 }
