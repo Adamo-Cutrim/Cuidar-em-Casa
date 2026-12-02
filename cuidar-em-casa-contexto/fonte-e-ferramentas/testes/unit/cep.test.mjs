@@ -79,3 +79,20 @@ test('enderecoDe: rua, bairro e CEP, sem pedaços vazios (usado na ficha, no map
   assert.equal(enderecoDe({endereco: '', bairro: '', cep: '01001-000'}), '01001-000');
   assert.equal(enderecoDe({}), ''); assert.equal(enderecoDe(null), '');
 });
+
+test('busca bloqueada pela política de segurança da página: avisa que foi bloqueada (e não "rede")', async () => {
+  const ouvintes = {};
+  globalThis.document = {addEventListener: (tipo, f) => { ouvintes[tipo] = f; }};
+  try {
+    const {buscarCep: busca} = await import('../../../site/src/data/cep.js?bloqueio');
+    assert.equal(typeof ouvintes.securitypolicyviolation, 'function', 'o módulo precisa ouvir securitypolicyviolation');
+    // o navegador avisa do bloqueio e a busca falha em seguida
+    const r = await busca('01001000', {fetchFn: async () => { ouvintes.securitypolicyviolation({blockedURI: 'https://viacep.com.br/ws/01001000/json/'}); throw new TypeError('Failed to fetch'); }});
+    assert.deepEqual(r, {erro: 'bloqueado'});
+    // um bloqueio de OUTRO endereço não conta
+    const r2 = await busca('01001000', {fetchFn: async () => { ouvintes.securitypolicyviolation({blockedURI: 'https://outro.com/x'}); throw new TypeError('Failed to fetch'); }});
+    assert.deepEqual(r2, {erro: 'rede'});
+    // falha comum de rede, sem bloqueio
+    assert.deepEqual(await busca('01001000', {fetchFn: async () => { throw new TypeError('Failed to fetch'); }}), {erro: 'rede'});
+  } finally { delete globalThis.document; }
+});

@@ -38,6 +38,7 @@ export async function cepVerifica(inp){
   if(inp.dataset.busca!==d||!inp.isConnected) return;       /* o CEP mudou, ou o formulário fechou, enquanto esperava */
   inp.dataset.busca='';
   if(!r.ok){
+    if(r.erro==='bloqueado'){h.textContent='A busca de CEP está bloqueada nesta cópia da página. Recarregue a página (Ctrl+Shift+R) e tente de novo. Por enquanto, preencha o endereço à mão.';return;}
     if(r.erro==='rede'){h.textContent='Não foi possível buscar o endereço agora. Preencha à mão (ao sair desta caixa, tento de novo).';return;}
     inp.dataset.ult=d;
     h.textContent=r.erro==='invalido'?'CEP inválido. Confira os números.':'CEP não encontrado. Confira os números ou preencha o endereço à mão.';return;

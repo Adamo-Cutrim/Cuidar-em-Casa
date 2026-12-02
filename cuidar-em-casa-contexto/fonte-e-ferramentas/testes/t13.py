@@ -24,7 +24,7 @@ def cep(pg, c, espera=700): pg.locator('#p-cep').fill(''); digita(pg, '#p-cep', 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None); errs = []
     pg = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
-    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append('console:' + m.text) if m.type == 'error' and '503 (Service Unavailable)' not in m.text else None)   # o 503 e o servico de CEP fora do ar, provocado de proposito
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append('console:' + m.text) if m.type == 'error' and '503 (Service Unavailable)' not in m.text and 'Content Security Policy' not in m.text else None)   # o 503 e o CEP fora do ar e a violacao da politica sao provocados de proposito   # o 503 e o servico de CEP fora do ar, provocado de proposito
     pg.goto(URL); pg.wait_for_selector('#gate h1'); pg.locator('[data-action="auth-create"]').click(); pg.wait_for_selector('#f-criar')
     pg.fill('#a-nome', 'Ana Cep'); pg.fill('#a-email', E); pg.fill('#a-senha', PW); pg.fill('#a-conf', PW); pg.locator('#f-criar button[type=submit]').click(); pg.wait_for_selector('#gate', state='hidden', timeout=8000)
     pg.locator('[data-action="clear-demo"]').click(); saved(pg)
@@ -127,6 +127,21 @@ with sync_playwright() as p:
     chk('com um numero a menos, a mensagem volta a dica e nao busca', msg(pg) == 'Digite o CEP para preencher rua e bairro.' and len(pedidos_cep()) == n0, (msg(pg), len(pedidos_cep()) - n0))
     pg.keyboard.type('0'); pg.wait_for_timeout(900)
     chk('completar de novo busca outra vez (mesmo CEP)', len(pedidos_cep()) == n0 + 1 and 'Endereço preenchido' in msg(pg), (len(pedidos_cep()) - n0, msg(pg)))
+
+    print('H3) Pagina com a politica de seguranca ANTIGA (cache velho): o aviso diz o que fazer, e a busca volta ao recarregar')
+    vj = os.path.join(os.environ['SITE_DIR'], 'vercel.json'); original = open(vj, encoding='utf-8').read()
+    novo_json = original.replace('http://127.0.0.1:8767', '')   # a politica velha: so o Supabase simulado
+    assert novo_json != original
+    open(vj, 'w', encoding='utf-8').write(novo_json)
+    try:
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(250); pg.reload(); pg.wait_for_selector('#gate', state='hidden', timeout=8000); novo_paciente(pg)
+        n1 = len(pedidos_cep()); cep(pg, '01001000', 900)
+        chk('o navegador nem chegou a pedir ao servico (bloqueado pela politica)', len(pedidos_cep()) == n1)
+        chk('o aviso explica o bloqueio e manda recarregar', 'bloqueada' in msg(pg) and 'Ctrl+Shift+R' in msg(pg) and pg.input_value('#p-end') == '', msg(pg))
+    finally:
+        open(vj, 'w', encoding='utf-8').write(original)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(250); pg.reload(); pg.wait_for_selector('#gate', state='hidden', timeout=8000); novo_paciente(pg); cep(pg, '01001000')
+    chk('depois de recarregar com a politica nova, a busca funciona', pg.input_value('#p-end') == 'Praça da Sé, ', pg.input_value('#p-end'))
 
     print('I) Celular estreito (320 px)')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(250); pg.set_viewport_size({'width': 320, 'height': 700}); novo_paciente(pg); cep(pg, '01001000')

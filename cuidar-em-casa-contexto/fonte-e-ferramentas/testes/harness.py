@@ -378,5 +378,8 @@ class Static(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(data)
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'mock': ThreadingHTTPServer(('127.0.0.1', 8766), Mock).serve_forever()
+    if sys.argv[1] == 'mock':
+        import threading
+        threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', 8767), Mock).serve_forever, daemon=True).start()   # ViaCEP simulado (mesmo estado do mock)
+        ThreadingHTTPServer(('127.0.0.1', 8766), Mock).serve_forever()
     else: ThreadingHTTPServer(('127.0.0.1', 8765), Static).serve_forever()
