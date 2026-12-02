@@ -22,6 +22,9 @@ rm -rf "$AQUI/site_test"; cp -r "$AQUI/../../site" "$AQUI/site_test"
 # (desde a v17 parte 4 ele mora em src/app/state.js, nao no app.js). Se sobrar algum, para aqui.
 REAL="ynbqblvdtgwabczbssfp.supabase.co"
 grep -rl "$REAL" "$AQUI/site_test" | while read -r f; do sed -i "s#https://$REAL#http://127.0.0.1:8766#g" "$f"; done
+REAL_CEP="viacep.com.br"
+grep -rl "$REAL_CEP" "$AQUI/site_test" | while read -r f; do sed -i "s#https://$REAL_CEP#http://127.0.0.1:8766#g" "$f"; done
+if grep -rq "$REAL_CEP" "$AQUI/site_test"; then echo "ERRO: o site de teste ainda aponta para o ViaCEP real:"; grep -rl "$REAL_CEP" "$AQUI/site_test"; exit 1; fi
 if grep -rq "$REAL" "$AQUI/site_test"; then echo "ERRO: o site de teste ainda aponta para o Supabase real:"; grep -rl "$REAL" "$AQUI/site_test"; exit 1; fi
 # CSP_ESTRITA=1: testa com style-src sem 'unsafe-inline' (como ficaria a producao depois da E3).
 if [ -n "${CSP_ESTRITA:-}" ]; then
@@ -52,3 +55,5 @@ $PY "$AQUI/t11.py" | tee "$SHOT_DIR/t11_saida.txt"
 grep -q ' 0 falhas' "$SHOT_DIR/t11_saida.txt"
 $PY "$AQUI/t12.py" | tee "$SHOT_DIR/t12_saida.txt"
 grep -q ' 0 falhas' "$SHOT_DIR/t12_saida.txt"
+$PY "$AQUI/t13.py" | tee "$SHOT_DIR/t13_saida.txt"
+grep -q ' 0 falhas' "$SHOT_DIR/t13_saida.txt"

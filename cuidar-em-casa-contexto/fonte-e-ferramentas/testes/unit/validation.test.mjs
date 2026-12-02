@@ -201,3 +201,12 @@ test('contatoTel da empresa: texto, no máximo 60 caracteres, e objeto, lista e 
   assert.equal(c('9'.repeat(100)).length, 60);
   for (const x of [undefined, null, {a: 1}, ['x'], true]) assert.equal(c(x), '', String(JSON.stringify(x)));
 });
+
+test('cep do paciente: sempre 00000-000 ou vazio (8 números sem hífen são formatados; qualquer outra coisa vira vazio)', () => {
+  const c = v => normalize({companies: [], visits: [], patients: [{nome: 'P', cep: v}]}).patients[0].cep;
+  assert.equal(c('01001-000'), '01001-000');
+  assert.equal(c('01001000'), '01001-000');
+  assert.equal(c(' 01.001-000 '), '01001-000');
+  for (const x of ['', undefined, null, '0100', '01001-00', '010010000', 'abcdefgh', 'x01001000', '01001-000abc', 'CEP 01001-000', {a: 1}, ['01001000'], true, 5]) assert.equal(c(x), '', JSON.stringify(x));
+  assert.equal(normalize({companies: [], visits: [], patients: [{nome: 'P'}]}).patients[0].cep, '');
+});

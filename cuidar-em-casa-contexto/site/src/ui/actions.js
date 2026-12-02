@@ -11,8 +11,8 @@ import {boot,doCriar,doEntrar,doNova,doReset,doSenha,doExcluir,openConfig,openEx
 import {tipoOptions} from './bits.js';
 import {openCompany,openPatient,openVisit} from './details.js';
 import {$} from './dom.js';
-import {calClose,calOpen,calRender,calSet,maskDate,maskTel,maskTime,parseTime,timeApply,timeOpen,timeSync,wheelGo,wheelIdx} from './fields.js';
-import {companyForm,linkForm,moneyIn,openTipos,patientForm,saveCompany,saveLink,savePatient,saveTipo,saveVisit,tipoForm,visitForm} from './forms.js';
+import {calClose,calOpen,calRender,calSet,maskCep,maskDate,maskTel,maskTime,parseTime,timeApply,timeOpen,timeSync,wheelGo,wheelIdx} from './fields.js';
+import {cepVerifica,companyForm,linkForm,moneyIn,openTipos,patientForm,saveCompany,saveLink,savePatient,saveTipo,saveVisit,tipoForm,visitForm} from './forms.js';
 import {dlRef,openReport,repInit,repRender,repSetMonth} from './report.js';
 import {clearMove,closeSheet,copyText,toast} from './sheet.js';
 import {renderAll,renderPatientList,renderTop,renderView} from './views.js';
@@ -201,6 +201,7 @@ document.addEventListener('input',function(e){
   if(t&&t.id==='q'){ui.q=t.value;renderPatientList();}
   if(t&&t.dataset&&t.dataset.role==='link-q'){const q=norm(t.value);document.querySelectorAll('#lk-list .lrow').forEach(function(l){l.parentNode.hidden=q&&l.dataset.n.indexOf(q)<0;});}
   else if(t&&t.dataset&&t.dataset.kind==='tel') maskTel(t);
+  else if(t&&t.dataset&&t.dataset.kind==='cep'){maskCep(t);cepVerifica(t);}
   else if(t&&t.dataset&&t.dataset.kind==='time'){
     maskTime(t);
     const w=t.closest('.datef');
@@ -236,7 +237,9 @@ document.addEventListener('change',function(e){
 /* Dinheiro: ao sair do campo, mostra com centavos (150 -> 150,00). Valor inválido fica como está; o aviso vem ao salvar. */
 document.addEventListener('focusout',function(e){
   const t=e.target;
-  if(!t||t.dataset==null||t.dataset.kind!=='money') return;
+  if(!t||t.dataset==null) return;
+  if(t.dataset.kind==='cep'){cepVerifica(t);return;}   /* tenta de novo se a busca falhou por falta de conexão */
+  if(t.dataset.kind!=='money') return;
   const v=parseMoney(t.value);
   if(v!==null&&!isNaN(v)) t.value=moneyIn(v);
 });

@@ -16,7 +16,7 @@ function estado() {
       {id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contatoTel: '(11) 3000-0101', valorPadrao: 120, pagamento: '30 dias', obs: 'o', cor: 2},
       {id: 'ex1', nome: 'Empresa Exemplo', ex: true, cor: 0}],
     patients: [
-      {id: U(11), nome: 'Maria', nasc: '1944-03-12', tel: '1', respNome: 'Filha', respTel: '2', endereco: 'Rua A', bairro: 'Centro', ref: 'perto', empresaId: U(1), valor: 150,
+      {id: U(11), nome: 'Maria', nasc: '1944-03-12', tel: '1', respNome: 'Filha', respTel: '2', endereco: 'Rua A', bairro: 'Centro', cep: '01001-000', ref: 'perto', empresaId: U(1), valor: 150,
        condicoes: 'c', alergias: 'a', medicamentos: 'm', obs: 'x', rec: {ativo: true, dias: [1, 3], hora: '09:00', tipo: 'Curativo', inicio: '2026-11-01', fim: ''}, recExc: ['2026-11-11', '2026-11-18']},
       {id: U(12), nome: 'Joao', nasc: '', empresaId: 'removida', valor: null},
       {id: 'ex2', nome: 'Paciente Exemplo', ex: true, empresaId: 'ex1', valor: 10},
@@ -75,7 +75,7 @@ test('desiredRows: linha de empresa', () => {
 
 test('desiredRows: linha de paciente (empresa, nasc vazio, valor nulo, id curto)', () => {
   const D = desiredRows(estado(), USER, new Map());
-  assert.deepEqual(D.patients.get(U(11)), {id: U(11), user_id: USER, company_id: U(1), nome: 'Maria', nasc: '1944-03-12', tel: '1', resp_nome: 'Filha', resp_tel: '2', endereco: 'Rua A', bairro: 'Centro', ref: 'perto',
+  assert.deepEqual(D.patients.get(U(11)), {id: U(11), user_id: USER, company_id: U(1), nome: 'Maria', nasc: '1944-03-12', tel: '1', resp_nome: 'Filha', resp_tel: '2', endereco: 'Rua A', bairro: 'Centro', cep: '01001-000', ref: 'perto',
     valor: 150, condicoes: 'c', alergias: 'a', medicamentos: 'm', obs: 'x'});
   const joao = D.patients.get(U(12));
   assert.equal(joao.company_id, null);            // empresa removida: vira particular
@@ -144,8 +144,8 @@ const resposta = () => ({
   profile: [{nome: 'Dra. Bia', tel: '1', profissao: 'E', registro: 'R', cidade: 'SP', iniciado: true}],
   companies: [{id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contato_tel: '(11) 3000-0101', valor_padrao: 120, pagamento: '30', obs: 'o', cor: 2}],
   patients: [
-    {id: U(11), company_id: U(1), nome: 'Maria', nasc: '1944-03-12', tel: '1', resp_nome: 'F', resp_tel: '2', endereco: 'R', bairro: 'C', ref: 'r', valor: 150, condicoes: 'c', alergias: 'a', medicamentos: 'm', obs: 'x'},
-    {id: U(12), company_id: null, nome: 'Joao', nasc: null, tel: '', resp_nome: '', resp_tel: '', endereco: '', bairro: '', ref: '', valor: null, condicoes: '', alergias: '', medicamentos: '', obs: ''}],
+    {id: U(11), company_id: U(1), nome: 'Maria', nasc: '1944-03-12', tel: '1', resp_nome: 'F', resp_tel: '2', endereco: 'R', bairro: 'C', cep: '01001-000', ref: 'r', valor: 150, condicoes: 'c', alergias: 'a', medicamentos: 'm', obs: 'x'},
+    {id: U(12), company_id: null, nome: 'Joao', nasc: null, tel: '', resp_nome: '', resp_tel: '', endereco: '', bairro: '', cep: '', ref: '', valor: null, condicoes: '', alergias: '', medicamentos: '', obs: ''}],
   visits: [
     {id: U(21), patient_id: U(11), data: '2026-11-10', hora: '08:30:00', tipo: 'Curativo', obs: '', status: 'feito', serie_data: null, manual: false, valor_snapshot: 150},
     {id: U(22), patient_id: U(11), data: '2026-11-23', hora: '09:00:00', tipo: '', obs: '', status: 'agendado', serie_data: '2026-11-23', manual: true, valor_snapshot: null}],
@@ -158,7 +158,7 @@ test('rowsToRaw: converte as linhas do banco para o formato do app', () => {
   const {raw, p, tipoIds} = rowsToRaw(resposta());
   assert.deepEqual(raw.companies, [{id: U(1), nome: 'Clinica A', tipo: 'Clinica', contato: 'zap', contatoTel: '(11) 3000-0101', valorPadrao: 120, pagamento: '30', obs: 'o', cor: 2}]);
   const [maria, joao] = raw.patients;
-  assert.deepEqual([maria.empresaId, maria.respNome, maria.respTel, maria.nasc], [U(1), 'F', '2', '1944-03-12']);
+  assert.deepEqual([maria.empresaId, maria.respNome, maria.respTel, maria.nasc, maria.cep, joao.cep], [U(1), 'F', '2', '1944-03-12', '01001-000', '']);
   assert.deepEqual(maria.rec, {ativo: true, dias: [1, 3], hora: '09:00', tipo: 'Curativo', inicio: '2026-11-01', fim: ''});   // hora sem segundos, fim null vira ''
   assert.deepEqual(maria.recExc, ['2026-11-11', '2026-11-18']);
   assert.deepEqual([joao.empresaId, joao.nasc, joao.valor, 'rec' in joao, 'recExc' in joao], ['', '', null, false, false]);
@@ -198,7 +198,7 @@ test('ida e volta: o que o app grava e o que ele carrega de volta e igual (200 e
     const dia = () => '2026-' + String(int(1, 12)).padStart(2, '0') + '-' + String(int(1, 28)).padStart(2, '0');
     const companies = Array.from({length: int(0, 3)}, (_, i) => ({id: U(100 + i), nome: 'Emp ' + i, tipo: pick(['', 'Clinica']), contato: pick(['', 'x']), contatoTel: pick(['', '(11) 3000-0101']), valorPadrao: pick([null, 100, 150.5]), pagamento: '', obs: '', cor: int(0, 5)}));
     const patients = Array.from({length: int(1, 5)}, (_, i) => {
-      const p = {id: U(200 + i), nome: 'Pac ' + i, nasc: pick(['', dia()]), tel: pick(['', '119']), respNome: '', respTel: '', endereco: pick(['', 'Rua']), bairro: '', ref: '', empresaId: pick(['', ...companies.map(c => c.id)]),
+      const p = {id: U(200 + i), nome: 'Pac ' + i, nasc: pick(['', dia()]), tel: pick(['', '119']), respNome: '', respTel: '', endereco: pick(['', 'Rua']), bairro: '', cep: pick(['', '01001-000', '74000-000']), ref: '', empresaId: pick(['', ...companies.map(c => c.id)]),
         valor: pick([null, 0, 100, 80.5]), condicoes: '', alergias: pick(['', 'dipirona']), medicamentos: '', obs: ''};
       if (r() < 0.6) p.rec = {ativo: r() < 0.8, dias: Array.from(new Set(Array.from({length: int(1, 3)}, () => int(0, 6)))), hora: pick(['08:00', '09:30']), tipo: pick(['', 'Curativo']), inicio: dia(), fim: pick(['', dia()])};
       if (p.rec && !p.rec.dias.length) p.rec.ativo = false;

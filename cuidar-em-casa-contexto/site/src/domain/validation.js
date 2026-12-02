@@ -1,6 +1,7 @@
 /* Validacao: tudo que vem de fora (conta, arquivo de backup) passa por aqui antes de ser usado. */
 import {LONG,LIM,ISO_D,HHMM} from '../core/limits.js';
 import {iso,isoToBr,brToIso} from '../core/dates.js';
+import {cepGuardado} from '../core/cep.js';
 import {sid,TXT} from '../core/text.js';
 import {numOrNull} from '../core/money.js';
 import {uid} from '../core/ids.js';
@@ -28,7 +29,7 @@ export function normRec(r){
 }
 export function normPatient(p){
   if(!p||typeof p!=='object') return null;
-  const o={id:sid(p.id)||uid(),nome:TXT(p.nome),nasc:okDate(p.nasc)?p.nasc:'',tel:TXT(p.tel,60),respNome:TXT(p.respNome),respTel:TXT(p.respTel,60),endereco:TXT(p.endereco),bairro:TXT(p.bairro),ref:TXT(p.ref,LONG),empresaId:sid(p.empresaId),valor:numOrNull(p.valor),condicoes:TXT(p.condicoes,LONG),alergias:TXT(p.alergias,LONG),medicamentos:TXT(p.medicamentos,LONG),obs:TXT(p.obs,LONG)};
+  const o={id:sid(p.id)||uid(),nome:TXT(p.nome),nasc:okDate(p.nasc)?p.nasc:'',tel:TXT(p.tel,60),respNome:TXT(p.respNome),respTel:TXT(p.respTel,60),endereco:TXT(p.endereco),bairro:TXT(p.bairro),cep:cepGuardado(p.cep),ref:TXT(p.ref,LONG),empresaId:sid(p.empresaId),valor:numOrNull(p.valor),condicoes:TXT(p.condicoes,LONG),alergias:TXT(p.alergias,LONG),medicamentos:TXT(p.medicamentos,LONG),obs:TXT(p.obs,LONG)};
   if(p.ex===true) o.ex=true;
   const r=normRec(p.rec);if(r) o.rec=r;
   if(Array.isArray(p.recExc)) o.recExc=p.recExc.filter(okDate).slice(0,5000);

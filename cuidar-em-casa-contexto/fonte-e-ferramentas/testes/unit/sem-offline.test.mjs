@@ -23,11 +23,11 @@ test('o sw.js que fica no ar só se desinstala: não guarda nem responde nada', 
   assert.doesNotMatch(s, /addEventListener\('fetch'/);
   assert.doesNotMatch(s, /caches\.open|\.put\(|addAll/);
 });
-test('a política de segurança volta a permitir conexão só com o Supabase', () => {
+test('a política de segurança permite conexão só com o Supabase e o ViaCEP (consulta de CEP)', () => {
   const v = JSON.parse(ler('vercel.json'));
   const csp = v.headers[0].headers.find(x => x.key === 'Content-Security-Policy').value;
   const cs = csp.split(';').map(s => s.trim()).find(s => s.startsWith('connect-src'));
-  assert.equal(cs, 'connect-src https://ynbqblvdtgwabczbssfp.supabase.co');
+  assert.equal(cs, 'connect-src https://ynbqblvdtgwabczbssfp.supabase.co https://viacep.com.br');   // Supabase (dados) e ViaCEP (consulta de CEP, só o CEP vai)
 });
 test('o host manda revalidar o sw.js (para a limpeza chegar logo aos aparelhos)', () => {
   const v = JSON.parse(ler('vercel.json'));
