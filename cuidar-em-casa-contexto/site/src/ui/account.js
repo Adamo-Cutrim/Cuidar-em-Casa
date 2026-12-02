@@ -201,7 +201,7 @@ export function openProfile(){
     '<label for="pf-reg">Registro profissional</label><input id="pf-reg" name="registro" autocapitalize="characters" maxlength="'+LIM.registro+'" placeholder="Ex.: COREN 000000" value="'+val(pf.registro)+'">'+
     '<label for="pf-cid">Cidade ou região de atuação</label><input id="pf-cid" name="cidade" autocapitalize="words" maxlength="'+LIM.cidade+'" value="'+val(pf.cidade)+'">'+
     '<p class="err" id="f-err" role="alert"></p><div class="sheet-actions"><button type="submit" class="btn primary">Salvar perfil</button></div></form>'+
-    '<div class="sec"><h3>Seus dados</h3><p class="hint">Seus dados ficam salvos na sua conta e são copiados automaticamente todos os dias, de forma protegida. Você não precisa fazer nada.</p></div>'+
+    '<div class="sec"><h3>Seus dados</h3><p class="hint">Ficam salvos na sua conta, de forma protegida.</p></div>'+
     '<div class="sec"><h3>Segurança</h3><div class="sheet-actions"><button type="button" class="btn" data-action="open-password">'+ic('lock')+'Alterar senha</button><button type="button" class="btn" data-action="logout">'+ic('logout')+'Sair da conta</button></div></div>'+
     '<div class="sheet-actions"><button type="button" class="btn ghost" data-action="open-menu">Voltar ao menu</button></div>';
   openSheet('Perfil',b);
