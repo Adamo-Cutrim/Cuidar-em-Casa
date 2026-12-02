@@ -5,6 +5,7 @@ import {formatCep} from '../core/cep.js';
 import {formatTel} from '../core/telefone.js';
 import {esc} from '../core/text.js';
 import {$,ic} from './dom.js';
+import {placeFloat} from './float.js';
 export function weekLabel(){
   const a=fromIso(ui.weekStart),b=addDays(a,6);
   if(a.getMonth()===b.getMonth()) return a.getDate()+' a '+b.getDate()+' de '+MON[b.getMonth()];
@@ -121,6 +122,7 @@ export function timeOpen(w){
   const cal=$('.cal',w);
   cal.hidden=false;$('.datef-btn',w).setAttribute('aria-expanded','true');
   timeSync(w);
+  placeFloat($('.datef-row',w),cal);
   cal.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('scroll',function(e){
@@ -158,8 +160,9 @@ export function calOpen(w){
   cal.dataset.y=d.getFullYear();cal.dataset.m=d.getMonth();
   cal.hidden=false;$('.datef-btn',w).setAttribute('aria-expanded','true');
   calRender(w);
+  placeFloat($('.datef-row',w),cal);
   const f=$('.cal-day.sel',cal)||$('.cal-day.today',cal)||$('.cal-day',cal);
-  if(f) f.focus();
+  if(f) f.focus({preventScroll:true});
   cal.scrollIntoView({block:'nearest'});
 }
 export function calSet(w,isoVal){
