@@ -43,7 +43,7 @@ export function desiredRows(state,userId,tipoIds){
     if(p.ex) return;
     const id=dbId_(p.id);pats.add(p.id);
     D.patients.set(id,{id:id,user_id:uid,company_id:p.empresaId&&comps.has(p.empresaId)?dbId_(p.empresaId):null,nome:p.nome,nasc:p.nasc||null,tel:p.tel||'',
-      resp_nome:p.respNome||'',resp_tel:p.respTel||'',endereco:p.endereco||'',bairro:p.bairro||'',ref:p.ref||'',valor:p.valor==null?null:p.valor,
+      resp_nome:p.respNome||'',resp_tel:p.respTel||'',endereco:p.endereco||'',bairro:p.bairro||'',cep:p.cep||'',ref:p.ref||'',valor:p.valor==null?null:p.valor,
       condicoes:p.condicoes||'',alergias:p.alergias||'',medicamentos:p.medicamentos||'',obs:p.obs||''});
     const r=p.rec;
     if(r) D.recurrences.set(id,{patient_id:id,user_id:uid,ativo:!!r.ativo,dias:r.dias.slice(),hora:r.hora,tipo:r.tipo||'',inicio:r.inicio,fim:r.fim||null,service_type_id:linkTipo(r.tipo)});
@@ -69,7 +69,7 @@ export function rowsToRaw(t){
   const raw={
     companies:t.companies.map(x=>({id:x.id,nome:x.nome,tipo:x.tipo,contato:x.contato,contatoTel:x.contato_tel||'',valorPadrao:x.valor_padrao,pagamento:x.pagamento,obs:x.obs,cor:x.cor})),
     patients:t.patients.map(function(x){
-      const o={id:x.id,nome:x.nome,nasc:x.nasc||'',tel:x.tel,respNome:x.resp_nome,respTel:x.resp_tel,endereco:x.endereco,bairro:x.bairro,ref:x.ref,
+      const o={id:x.id,nome:x.nome,nasc:x.nasc||'',tel:x.tel,respNome:x.resp_nome,respTel:x.resp_tel,endereco:x.endereco,bairro:x.bairro,cep:x.cep||'',ref:x.ref,
         empresaId:x.company_id||'',valor:x.valor,condicoes:x.condicoes,alergias:x.alergias,medicamentos:x.medicamentos,obs:x.obs};
       if(recs.has(x.id)) o.rec=recs.get(x.id);
       if(excs.has(x.id)) o.recExc=excs.get(x.id);

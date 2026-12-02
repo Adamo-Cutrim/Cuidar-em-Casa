@@ -1,5 +1,5 @@
-"""Testes de navegador: CEP no cadastro do paciente preenche rua e bairro (ViaCEP simulado). Cria a conta cep.ana@teste.com.
-O CEP e so um auxilio: nao e guardado. Rode com ./rodar_testes.sh."""
+"""Testes de navegador: CEP no cadastro do paciente preenche rua e bairro (ViaCEP simulado) e e guardado no paciente.
+Cria a conta cep.ana@teste.com. Rode com ./rodar_testes.sh."""
 import json, os, urllib.request
 from playwright.sync_api import sync_playwright
 URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     novo_paciente(pg)
     chk('caixa CEP com rotulo, teclado numerico e preenchimento de CEP do navegador', pg.locator('label[for="p-cep"]').inner_text() == 'CEP' and pg.locator('#p-cep').get_attribute('inputmode') == 'numeric' and pg.locator('#p-cep').get_attribute('autocomplete') == 'postal-code')
     chk('fica acima de "Rua e numero"', pg.evaluate("document.querySelector('#p-cep').getBoundingClientRect().top < document.querySelector('#p-end').getBoundingClientRect().top"))
-    chk('a dica explica o uso e que o CEP nao e guardado', 'não é guardado' in msg(pg), msg(pg))
+    chk('a dica explica o uso', 'preencher rua e bairro' in msg(pg) and 'não é guardado' not in msg(pg), msg(pg))
 
     print('B) So busca quando o CEP esta completo')
     digita(pg, '#p-cep', '01001'); pg.wait_for_timeout(500)
@@ -50,13 +50,40 @@ with sync_playwright() as p:
     pg.keyboard.type('100')
     chk('digitar o numero completa o endereco', pg.input_value('#p-end') == 'Praça da Sé, 100', pg.input_value('#p-end'))
 
-    print('D) Salvar guarda rua e bairro; o CEP nao e guardado')
+    print('D) Salvar guarda rua, bairro e o CEP')
     pg.fill('#p-nome', 'Paciente do CEP'); pg.locator('#f-patient button[type=submit]').click(); saved(pg)
     pc = pacientes()
-    chk('paciente salvo com endereco e bairro', len(pc) == 1 and pc[0]['endereco'] == 'Praça da Sé, 100' and pc[0]['bairro'] == 'Sé', pc and (pc[0]['endereco'], pc[0]['bairro']))
-    chk('nenhuma coluna de CEP no banco', len(pc) == 1 and not any('cep' in k for k in pc[0]), pc and list(pc[0].keys()))
+    chk('paciente salvo com endereco, bairro e CEP', len(pc) == 1 and pc[0]['endereco'] == 'Praça da Sé, 100' and pc[0]['bairro'] == 'Sé' and pc[0]['cep'] == '01001-000', pc and (pc[0]['endereco'], pc[0]['bairro'], pc[0].get('cep')))
+    pg.locator('[data-action="open-patient"]').first.click(); pg.wait_for_timeout(300)
+    ficha = pg.locator('#sheet-root').inner_text(); mapa = pg.locator('#sheet-root a[href*="maps"]').first.get_attribute('href')
+    chk('a ficha mostra o endereco com o CEP', 'Praça da Sé, 100, Sé, 01001-000' in ficha, ficha[:300].replace(chr(10), ' | '))
+    chk('o link do mapa e o botao de copiar levam o CEP (ajuda o mapa a achar a cidade certa)', '01001-000' in urllib.request.unquote(mapa) and any('01001-000' in t for t in pg.locator('#sheet-root [data-action="copy"]').evaluate_all("els=>els.map(e=>e.dataset.text)")), mapa)
+    n0 = len(pedidos_cep())
+    pg.locator('#sheet-root [data-action="edit-patient"]').click(); pg.wait_for_selector('#f-patient')
+    chk('ao editar, a caixa de CEP vem preenchida', pg.input_value('#p-cep') == '01001-000' and pg.input_value('#p-end') == 'Praça da Sé, 100', (pg.input_value('#p-cep'), pg.input_value('#p-end')))
+    pg.locator('#p-cep').click(); pg.locator('#p-nome').click(); pg.wait_for_timeout(600)
+    chk('entrar e sair da caixa de CEP guardado NAO faz busca nem mexe no endereco', len(pedidos_cep()) == n0 and pg.input_value('#p-end') == 'Praça da Sé, 100', len(pedidos_cep()) - n0)
+    pg.locator('#p-cep').fill(''); pg.locator('#f-patient button[type=submit]').click(); saved(pg)
+    chk('apagar o CEP e salvar deixa o CEP vazio e o endereco como estava', pacientes()[0]['cep'] == '' and pacientes()[0]['endereco'] == 'Praça da Sé, 100', pacientes()[0].get('cep'))
     pg.locator('[data-action="open-patient"]').first.click(); pg.wait_for_timeout(300); pg.locator('#sheet-root [data-action="edit-patient"]').click(); pg.wait_for_selector('#f-patient')
-    chk('ao editar, a caixa de CEP vem vazia e o endereco continua', pg.input_value('#p-cep') == '' and pg.input_value('#p-end') == 'Praça da Sé, 100' and 'não é guardado' in msg(pg))
+    digita(pg, '#p-cep', '01001'); pg.locator('#f-patient button[type=submit]').click(); pg.wait_for_timeout(400)
+    chk('CEP incompleto e recusado ao salvar, com aviso', '8 números' in pg.locator('#f-err').inner_text(), pg.locator('#f-err').inner_text())
+    chk('e nada foi gravado', pacientes()[0]['cep'] == '')
+    pg.locator('#p-cep').fill(''); digita(pg, '#p-cep', '01001000'); pg.wait_for_timeout(900); pg.locator('#f-patient button[type=submit]').click(); saved(pg)
+    chk('CEP completo salva de novo', pacientes()[0]['cep'] == '01001-000', pacientes()[0].get('cep'))
+    pg.reload(); pg.wait_for_selector('#gate', state='hidden', timeout=8000); pg.locator('[data-action="tab"][data-tab="pacientes"]').click(); pg.wait_for_timeout(300)
+    pg.locator('[data-action="open-patient"]').first.click(); pg.wait_for_timeout(300)
+    chk('depois de recarregar a pagina, o CEP continua na ficha', '01001-000' in pg.locator('#sheet-root').inner_text())
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+
+    print('D2) A ficha do atendimento (o que o profissional abre na rua) tambem leva o CEP no mapa')
+    import datetime
+    hoje = datetime.date.today()
+    pg.locator('[data-action="tab"][data-tab="agenda"]').click(); pg.wait_for_timeout(200); pg.locator('#fab').click(); pg.wait_for_selector('#f-visit')
+    pg.select_option('#v-pac', pacientes()[0]['id']); pg.fill('#v-data', hoje.strftime('%d/%m/%Y')); pg.fill('#v-hora', '23:30'); pg.locator('#f-visit button[type=submit]').click(); saved(pg)
+    pg.locator('.route [data-action="open-visit"]').first.click(); pg.wait_for_selector('.sheet [data-action="visit-status"]')
+    mapa = pg.locator('#sheet-root a[href*="maps"]').first.get_attribute('href')
+    chk('atendimento: o endereco e o mapa levam o CEP', '01001-000' in pg.locator('#sheet-root').inner_text() and '01001-000' in urllib.request.unquote(mapa), mapa)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
 
     print('E) Nunca apaga o que a pessoa ja digitou')
@@ -97,7 +124,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(250); novo_paciente(pg); cep(pg, '01001000')
     n0 = len(pedidos_cep()); chk('montado: endereco preenchido', 'Endereço preenchido' in msg(pg), msg(pg))
     pg.locator('#p-cep').click(); pg.keyboard.press('End'); pg.keyboard.press('Backspace'); pg.wait_for_timeout(300)
-    chk('com um numero a menos, a mensagem volta a dica e nao busca', 'não é guardado' in msg(pg) and len(pedidos_cep()) == n0, (msg(pg), len(pedidos_cep()) - n0))
+    chk('com um numero a menos, a mensagem volta a dica e nao busca', msg(pg) == 'Digite o CEP para preencher rua e bairro.' and len(pedidos_cep()) == n0, (msg(pg), len(pedidos_cep()) - n0))
     pg.keyboard.type('0'); pg.wait_for_timeout(900)
     chk('completar de novo busca outra vez (mesmo CEP)', len(pedidos_cep()) == n0 + 1 and 'Endereço preenchido' in msg(pg), (len(pedidos_cep()) - n0, msg(pg)))
 

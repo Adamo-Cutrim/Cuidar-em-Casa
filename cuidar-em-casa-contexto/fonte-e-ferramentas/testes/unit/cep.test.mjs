@@ -71,3 +71,11 @@ test('busca: resposta que demora mais que o tempo limite é abandonada', async (
   const r = await buscarCep('01001000', {timeoutMs: 80, fetchFn: (u, o) => new Promise((res, rej) => o.signal.addEventListener('abort', () => rej(new DOMException('abortado', 'AbortError'))))});
   assert.deepEqual(r, {erro: 'rede'}); assert.ok(Date.now() - t0 < 1500);
 });
+
+test('enderecoDe: rua, bairro e CEP, sem pedaços vazios (usado na ficha, no mapa e ao copiar)', async () => {
+  const {enderecoDe} = await import('../../../site/src/core/cep.js');
+  assert.equal(enderecoDe({endereco: 'Praça da Sé, 100', bairro: 'Sé', cep: '01001-000'}), 'Praça da Sé, 100, Sé, 01001-000');
+  assert.equal(enderecoDe({endereco: 'Rua A', bairro: '', cep: ''}), 'Rua A');
+  assert.equal(enderecoDe({endereco: '', bairro: '', cep: '01001-000'}), '01001-000');
+  assert.equal(enderecoDe({}), ''); assert.equal(enderecoDe(null), '');
+});

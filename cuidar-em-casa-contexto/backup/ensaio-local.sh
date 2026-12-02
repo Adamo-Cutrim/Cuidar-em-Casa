@@ -43,7 +43,7 @@ for c in "$ORIGEM" "$DESTINO"; do for _ in $(seq 1 30); do psql_em "$c" -c "sele
 echo "== 2. Montando o banco de ORIGEM: esqueleto do Supabase + as migracoes reais do projeto + dados ficticios"
 psql_em "$ORIGEM" -q < "$AQUI/ensaio/esqueleto-supabase.sql"
 psql_em "$DESTINO" -q < "$AQUI/ensaio/esqueleto-supabase.sql"
-for f in "$SQL"/2026-11-17/2026*.sql "$SQL/2026-11-18_migracoes_aplicadas.sql" "$SQL/2026-11-18_remove_site_stage.sql" "$SQL/2026-11-24_valor_snapshot.sql" "$SQL/2026-11-24_tipo_ligado.sql" "$SQL/2026-11-25_excluir_minha_conta.sql" "$SQL/2026-11-30_contato_telefone_empresa.sql"; do
+for f in "$SQL"/2026-11-17/2026*.sql "$SQL/2026-11-18_migracoes_aplicadas.sql" "$SQL/2026-11-18_remove_site_stage.sql" "$SQL/2026-11-24_valor_snapshot.sql" "$SQL/2026-11-24_tipo_ligado.sql" "$SQL/2026-11-25_excluir_minha_conta.sql" "$SQL/2026-11-30_contato_telefone_empresa.sql" "$SQL/2026-12-02_cep_paciente.sql"; do
   psql_em "$ORIGEM" -q < "$f" >/dev/null || { echo "ERRO ao aplicar $f"; exit 1; }
 done
 psql_em "$ORIGEM" -q < "$AQUI/ensaio/dados-de-exemplo.sql" >/dev/null

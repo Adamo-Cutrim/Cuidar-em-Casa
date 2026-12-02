@@ -1,6 +1,7 @@
 /* Fichas de atendimento, paciente e empresa. */
 import {findCompany,findPatient,recText,visitById,visitsBetween} from '../app/model.js';
 import {st} from '../app/store.js';
+import {enderecoDe} from '../core/cep.js';
 import {WD,addDays,age,fromIso,iso,nowKey,pad} from '../core/dates.js';
 import {esc,initials} from '../core/text.js';
 import {avatar,chip,exTag,mapsUrl,money} from './bits.js';
@@ -20,7 +21,7 @@ export function openVisit(id){
   const v=visitById(id);if(!v) return;
   const p=findPatient(v.pacienteId);
   const d=fromIso(v.date);
-  const addr=p?[p.endereco,p.bairro].filter(Boolean).join(', '):'';
+  const addr=enderecoDe(p);
   const lbl={agendado:'Agendado',feito:'Realizado',cancelado:'Cancelado'}[v.status];
   let b='<div class="sum">'+(p?avatar(p,'lg'):'')+'<div><h3>'+esc(p?p.nome:'Paciente removido')+'</h3><p>'+esc(dayTitle(d))+' às '+esc(v.hora)+'</p></div></div>'+
     '<p><span class="badge '+v.status+'">'+lbl+'</span> <span class="lead">'+esc(v.tipo||'Atendimento')+'</span></p>';
@@ -45,7 +46,7 @@ export function openVisit(id){
 export function openPatient(id){
   const p=findPatient(id);if(!p) return;
   const a=age(p.nasc);
-  const addr=[p.endereco,p.bairro].filter(Boolean).join(', ');
+  const addr=enderecoDe(p);
   const key=nowKey();
   const ups=visitsBetween(iso(new Date()),iso(addDays(new Date(),120))).filter(v=>v.pacienteId===id&&v.status==='agendado'&&(v.date+' '+v.hora)>=key).sort((x,y)=>(x.date+x.hora).localeCompare(y.date+y.hora)).slice(0,4);
   let b='<div class="sum">'+avatar(p,'lg')+'<div><h3>'+esc(p.nome)+exTag(p)+'</h3><p>'+(a!=null?a+' anos':'Idade não informada')+'</p></div></div>'+

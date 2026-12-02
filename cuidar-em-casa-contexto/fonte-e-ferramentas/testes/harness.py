@@ -55,6 +55,10 @@ def t_time(v):
     if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59: raise DbError(400, '22007', 'invalid input syntax for type time: %r' % (v,))
     if m.group(3) and m.group(3) != '00': raise DbError(400, '23514', 'violates check constraint (hora com segundos)')
     return '%s:%s:00' % (m.group(1), m.group(2))
+def t_cep(v):
+    if not isinstance(v, str): raise DbError(400, '22P02', 'text esperado')
+    if v != '' and not re.match(r'^[0-9]{5}-[0-9]{3}$', v): raise DbError(400, '23514', 'violates check constraint (cep)')
+    return v
 def t_days(v):
     if not isinstance(v, list) or any(isinstance(x, bool) or not isinstance(x, int) for x in v): raise DbError(400, '22P02', 'smallint[] esperado')
     if any(not 0 <= x <= 6 for x in v) or len(v) > 7: raise DbError(400, '23514', 'violates check constraint (dias)')
@@ -72,7 +76,7 @@ TABLES = {
     'patients': {'pk': ('id',), 'cols': {
         'id': (t_uuid, AUTO), 'user_id': (t_uuid, AUTO), 'company_id': (t_uuid, 'null'), 'nome': (t_text(300, True), None),
         'nasc': (t_date, 'null'), 'tel': (t_text(60), ''), 'resp_nome': (t_text(300), ''), 'resp_tel': (t_text(60), ''),
-        'endereco': (t_text(300), ''), 'bairro': (t_text(300), ''), 'ref': (t_text(5000), ''), 'valor': (t_num, 'null'),
+        'endereco': (t_text(300), ''), 'bairro': (t_text(300), ''), 'cep': (t_cep, ''), 'ref': (t_text(5000), ''), 'valor': (t_num, 'null'),
         'condicoes': (t_text(5000), ''), 'alergias': (t_text(5000), ''), 'medicamentos': (t_text(5000), ''), 'obs': (t_text(5000), ''),
         'created_at': (None, AUTO), 'updated_at': (None, AUTO)}},
     'visits': {'pk': ('id',), 'cols': {
