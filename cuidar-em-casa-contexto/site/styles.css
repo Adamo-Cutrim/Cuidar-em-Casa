@@ -151,8 +151,20 @@ h1{font:700 clamp(25px,7.2vw,31px)/1.08 var(--display);letter-spacing:-.015em;te
 .search{position:relative;margin-bottom:10px}
 .search .i{position:absolute;left:14px;top:13px;color:var(--muted);pointer-events:none}
 .search input{padding-left:44px}
-.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
-.fchip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--field);background:var(--surface);font-size:var(--fs-sm);font-weight:600}
+/* Filtros de empresa em carrossel (carousel.js): sem barra de rolagem; esmaece a borda onde há mais filtros. */
+.fcar{position:relative;margin-bottom:12px}
+.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:2px;overscroll-behavior-x:contain;padding:3px 2px;margin:0 -2px}
+.filters::-webkit-scrollbar{display:none}
+.filters.dragging{scroll-snap-type:none;cursor:grabbing;user-select:none}
+.fcar.more-r .filters{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+.fcar.more-l .filters{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px);mask-image:linear-gradient(to right,transparent,#000 48px)}
+.fcar.more-l.more-r .filters{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.fcar-btn{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:1;width:36px;height:36px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(21,48,44,.14)}
+.fcar-btn .i{width:18px;height:18px}
+.fcar-btn.prev{left:-6px}
+.fcar-btn.next{right:-6px}
+@media (hover:hover) and (pointer:fine){.filters{cursor:grab}.fcar.more-l .fcar-btn.prev,.fcar.more-r .fcar-btn.next{display:inline-flex}}
+.fchip{scroll-snap-align:start;flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--field);background:var(--surface);font-size:var(--fs-sm);font-weight:600}
 .fchip.sel{background:var(--ink);border-color:var(--ink);color:#fff}
 .group{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 14px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left}

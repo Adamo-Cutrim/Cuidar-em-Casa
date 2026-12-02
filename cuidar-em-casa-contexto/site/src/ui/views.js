@@ -6,6 +6,7 @@ import {st} from '../app/store.js';
 import {WD,addDays,age,fromIso,iso,nowKey} from '../core/dates.js';
 import {esc,initials,norm} from '../core/text.js';
 import {avatar,chip,exTag,repIcon,repMark} from './bits.js';
+import {carouselHtml,fcarRestore} from './carousel.js';
 import {$,ic} from './dom.js';
 import {dayTitle,weekLabel} from './fields.js';
 /* ---------- telas ---------- */
@@ -39,8 +40,9 @@ export function renderView(){
   else if(ui.tab==='pacientes') h+=viewPacientes();
   else h+=viewEmpresas();
   h+='<p class="foot" id="foot">'+esc(statusText())+'</p>';
+  const old=$('#view .filters'),prevLeft=old?old.scrollLeft:null;
   $('#view').innerHTML=h;
-  if(ui.tab==='pacientes') renderPatientList();
+  if(ui.tab==='pacientes'){renderPatientList();fcarRestore($('#view .fcar'),prevLeft);}
 }
 
 function viewAgenda(){
@@ -89,9 +91,9 @@ function viewAgenda(){
 function viewPacientes(){
   let f='';
   if(st.S.companies.length){
-    f='<div class="filters" role="group" aria-label="Filtrar por empresa"><button type="button" class="fchip'+(ui.fcomp==='all'?' sel':'')+'" data-action="filter" data-id="all">Todos</button>'+
-      st.S.companies.map(c=>'<button type="button" class="fchip'+(ui.fcomp===c.id?' sel':'')+'" data-action="filter" data-id="'+c.id+'">'+esc(c.nome)+'</button>').join('')+
-      '<button type="button" class="fchip'+(ui.fcomp==='none'?' sel':'')+'" data-action="filter" data-id="none">Particulares</button></div>';
+    f=carouselHtml('<button type="button" class="fchip'+(ui.fcomp==='all'?' sel':'')+'" data-action="filter" data-id="all"'+(ui.fcomp==='all'?' aria-pressed="true"':' aria-pressed="false"')+'>Todos</button>'+
+      st.S.companies.map(c=>'<button type="button" class="fchip'+(ui.fcomp===c.id?' sel':'')+'" data-action="filter" data-id="'+c.id+'" aria-pressed="'+(ui.fcomp===c.id)+'">'+esc(c.nome)+'</button>').join('')+
+      '<button type="button" class="fchip'+(ui.fcomp==='none'?' sel':'')+'" data-action="filter" data-id="none" aria-pressed="'+(ui.fcomp==='none')+'">Particulares</button>','Filtrar por empresa');
   }
   return '<div class="search">'+ic('search')+'<label for="q" class="sr">Buscar paciente</label><input id="q" type="search" placeholder="Nome, bairro ou empresa" value="'+esc(ui.q)+'" autocomplete="off"></div>'+f+'<div id="plist"></div>';
 }
