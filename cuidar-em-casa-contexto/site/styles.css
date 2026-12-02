@@ -332,7 +332,12 @@ body.locked .app,body.locked .tabbar{display:none}
 .datef-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
 .cal{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 8px 6px}
 /* Listas de escolha (picker.js): botão igual aos campos e painel igual ao do calendário. A <select> original fica escondida. */
-.pk,.sug{position:relative}
+.pk,.sug,.datef{position:relative}
+/* Painéis flutuantes (float.js): ficam por cima dos campos de baixo em vez de empurrá-los; abrem para cima se faltar espaço. */
+.datef>.cal,.pk-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin-top:0;box-shadow:0 14px 32px rgba(21,48,44,.18),0 2px 6px rgba(21,48,44,.08);animation:pop-down .16s ease-out}
+.datef>.cal.up,.pk-list.up{top:auto;bottom:calc(100% + 6px);animation-name:pop-up}
+@keyframes pop-down{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes pop-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 select.pk-native{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
 .pk-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px 10px 12px;border:1px solid var(--field-strong);border-radius:12px;background:var(--surface);color:var(--ink);font-size:var(--fs-md);font-weight:400;text-align:left}
 .pk-btn:focus-visible{outline:2px solid transparent;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}

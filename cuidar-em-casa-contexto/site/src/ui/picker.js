@@ -4,6 +4,7 @@
 import {esc,norm} from '../core/text.js';
 import {calClose} from './fields.js';
 import {$,ic} from './dom.js';
+import {placeFloat} from './float.js';
 
 let seq=0;
 const btnOf=sel=>sel&&sel.id?document.getElementById(sel.id+'-pk'):null;
@@ -55,9 +56,9 @@ export function pkOpen(w){
       '<span>'+esc(o.textContent)+'</span>'+(on?ic('check'):'')+'</button>';
   }).join('');
   l.hidden=false;b.setAttribute('aria-expanded','true');
+  placeFloat(b,l);
   const f=$('.pk-opt[aria-selected="true"]',l)||$('.pk-opt',l);
-  if(f) f.focus({preventScroll:true});
-  if(f) f.scrollIntoView({block:'nearest'});
+  if(f){f.focus({preventScroll:true});l.scrollTop=Math.max(0,f.offsetTop-l.clientHeight/2+f.offsetHeight/2);}
   l.scrollIntoView({block:'nearest'});
 }
 export function pkToggle(btn){
@@ -89,6 +90,7 @@ export function sugShow(inp){
   pkCloseAll();closeCalendars();sugCloseAll(w);
   l.innerHTML=list.map(x=>'<button type="button" class="pk-opt" role="option" tabindex="-1" data-action="sug-pick" data-v="'+esc(x)+'" aria-selected="false"><span>'+esc(x)+'</span></button>').join('');
   l.hidden=false;inp.setAttribute('aria-expanded','true');
+  placeFloat(inp,l);
 }
 export function sugPick(opt){
   const w=opt.closest('.sug'),inp=$('input',w);
@@ -133,4 +135,6 @@ document.addEventListener('click',function(e){
   const t=e.target;
   document.querySelectorAll('.pk').forEach(function(w){if(!w.contains(t)) pkClose(w,false);});
   document.querySelectorAll('.sug').forEach(function(w){if(!w.contains(t)) sugClose(w);});
+  /* O calendário e a hora agora flutuam sobre os campos: tocar fora também fecha. */
+  document.querySelectorAll('.datef').forEach(function(w){const c=$('.cal',w);if(c&&!c.hidden&&!w.contains(t)) calClose(w,false);});
 },true);
