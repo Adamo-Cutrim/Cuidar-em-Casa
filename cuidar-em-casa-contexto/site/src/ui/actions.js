@@ -13,6 +13,7 @@ import {openCompany,openPatient,openVisit} from './details.js';
 import {$} from './dom.js';
 import {calClose,calOpen,calRender,calSet,maskCep,maskDate,maskTel,maskTime,parseTime,timeApply,timeOpen,timeSync,wheelGo,wheelIdx} from './fields.js';
 import {cepVerifica,companyForm,linkForm,moneyIn,openTipos,patientForm,saveCompany,saveLink,savePatient,saveTipo,saveVisit,tipoForm,visitForm} from './forms.js';
+import {fcarStep} from './carousel.js';
 import {focusTarget,pkEscape,pkPick,pkSync,pkToggle,sugPick} from './picker.js';
 import {dlRef,openReport,repInit,repRender,repSetMonth} from './report.js';
 import {clearMove,closeSheet,copyText,toast} from './sheet.js';
@@ -172,6 +173,7 @@ const A={
     wheelGo(wh,Array.prototype.indexOf.call(wh.querySelectorAll('.wi'),el),false);
   },
   'time-done':function(el){const w=el.closest('.datef');timeApply(w);calClose(w,true);},
+  'fcar':function(el){fcarStep(el);},
   'pk-open':function(el){pkToggle(el);},
   'pk-pick':function(el){pkPick(el);},
   'sug-pick':function(el){sugPick(el);},
