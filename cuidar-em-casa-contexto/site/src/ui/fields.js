@@ -1,6 +1,7 @@
 /* Campos de data e hora: digitar, calendário e roda de rolagem; rótulos da semana e do dia. */
 import {ui} from '../app/state.js';
 import {MON,WD,WDL,addDays,brToIso,fromIso,iso,isoToBr,pad} from '../core/dates.js';
+import {formatCep} from '../core/cep.js';
 import {formatTel} from '../core/telefone.js';
 import {esc} from '../core/text.js';
 import {$,ic} from './dom.js';
@@ -54,6 +55,18 @@ export function maskTel(el){
   const raw=el.value,pos=el.selectionStart==null?raw.length:el.selectionStart;
   const before=raw.slice(0,pos).replace(/\D/g,'').length;
   const out=formatTel(raw);
+  if(out===raw) return;
+  el.value=out;
+  let n=0,i=0;
+  const alvo=Math.min(before,out.replace(/\D/g,'').length);
+  while(i<out.length&&n<alvo){if(/\d/.test(out.charAt(i))) n++;i++;}
+  try{el.setSelectionRange(i,i);}catch(e){}
+}
+/* CEP: 00000-000 enquanto digita, mantendo o cursor depois do mesmo dígito. */
+export function maskCep(el){
+  const raw=el.value,pos=el.selectionStart==null?raw.length:el.selectionStart;
+  const before=raw.slice(0,pos).replace(/\D/g,'').length;
+  const out=formatCep(raw);
   if(out===raw) return;
   el.value=out;
   let n=0,i=0;

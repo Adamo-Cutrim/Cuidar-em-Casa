@@ -211,7 +211,7 @@ def out_row(r, sel):
 
 class Mock(BaseHTTPRequestHandler):
     users = {}; byid = {}; access = {}; refresh = {}; amr = {}   # amr: token -> metodos de login com horario (como o JWT do Supabase)
-    db = Db(); log = []; fail_n = 0; reject_n = 0
+    db = Db(); log = []; fail_n = 0; reject_n = 0; cep_fail_n = 0; cep_delay = {}   # CEP simulado (ViaCEP): cep_fail_n = proximas N consultas falham; cep_delay = {cep: ms}
     def log_message(self, *a): pass
     def cors(self):
         self.send_header('Access-Control-Allow-Origin', '*')
@@ -242,6 +242,8 @@ class Mock(BaseHTTPRequestHandler):
     def route(self, m):
         u = urlparse(self.path); q = parse_qs(u.query, keep_blank_values=True); p = u.path
         if p.startswith('/__mock/'): return self.ctl(p, q)
+        mc = re.match(r'^/ws/([^/]+)/json/$', p)
+        if mc and m == 'GET': return self.cep(mc.group(1))
         Mock.log.append((m, p, u.query))
         if self.headers.get('apikey') != KEY: return self.err(401, 'no_authorization', 'No API key')
         if p == '/auth/v1/signup' and m == 'POST':
@@ -325,7 +327,18 @@ class Mock(BaseHTTPRequestHandler):
         except DbError as e:
             Mock.log.append(('ERRO', p, '%s %s' % (e.code, e.msg)))
             return self.out(e.status, {'code': e.code, 'message': e.msg, 'details': None, 'hint': None})
+    CEPS = {'01001000': {'cep': '01001-000', 'logradouro': 'Praça da Sé', 'complemento': 'lado ímpar', 'bairro': 'Sé', 'localidade': 'São Paulo', 'uf': 'SP'},
+            '01310100': {'cep': '01310-100', 'logradouro': 'Avenida Paulista', 'complemento': '', 'bairro': 'Bela Vista', 'localidade': 'São Paulo', 'uf': 'SP'},
+            '74000000': {'cep': '74000-000', 'logradouro': '', 'complemento': '', 'bairro': '', 'localidade': 'Goiânia', 'uf': 'GO'}}
+    def cep(self, c):   # ViaCEP: https://viacep.com.br/ws/{cep}/json/  (CEP mal formado = 400; inexistente = {"erro": "true"})
+        Mock.log.append(('CEP', '/ws/%s/json/' % c, self.headers.get('Cookie', '') + '|' + self.headers.get('Referer', '')))
+        if Mock.cep_fail_n > 0: Mock.cep_fail_n -= 1; return self.err(503, 'unexpected_failure', 'down')
+        time.sleep(Mock.cep_delay.get(c, 0) / 1000)
+        if not re.match(r'^\d{8}$', c): return self.out(400, None)
+        return self.out(200, Mock.CEPS.get(c, {'erro': 'true'}))
     def ctl(self, p, q):
+        if p == '/__mock/cep_fail': Mock.cep_fail_n = int(q['n'][0]); return self.out(200, {})
+        if p == '/__mock/cep_delay': Mock.cep_delay[q['cep'][0]] = int(q['ms'][0]); return self.out(200, {})
         if p == '/__mock/log': return self.out(200, Mock.log)
         if p == '/__mock/clearlog': Mock.log.clear(); return self.out(200, {})
         if p == '/__mock/fail': Mock.fail_n = int(q['n'][0]); return self.out(200, {})

@@ -2,12 +2,14 @@
 import {TIPOS_EMPRESA} from '../app/catalog.js';
 import {addTipo,closeRecurrence,findCompany,findPatient,recSig,renameTipo,resolveVisit,tipoUso,tiposList} from '../app/model.js';
 import {commit} from '../app/persistence.js';
+import {buscarCep} from '../data/cep.js';
 import {ui} from '../app/state.js';
 import {st} from '../app/store.js';
 import {WD,WDL,addDays,brToIso,fromIso,iso,nowKey,pad,startOfWeek} from '../core/dates.js';
 import {uid} from '../core/ids.js';
 import {LIM} from '../core/limits.js';
 import {parseMoney} from '../core/money.js';
+import {cepCompleto,cepDigitos} from '../core/cep.js';
 import {formatTel,telCompleto,telParaCampo} from '../core/telefone.js';
 import {cleanName,esc,norm} from '../core/text.js';
 import {setStatus,snapshotValue} from '../domain/visit.js';
@@ -22,6 +24,38 @@ export const opt=(v,l,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>
 export const val=x=>esc(x==null?'':x);
 export const moneyIn=n=>n==null||n===''||isNaN(Number(n))?'':Number(n).toFixed(2).replace('.',',');   /* 150 -> 150,00 */
 
+/* CEP (v. 02/12/2026): ao completar os 8 dígitos, busca no ViaCEP e preenche rua e bairro. Só o CEP sai do app e ele NÃO é guardado
+   (o paciente não tem coluna de CEP). Nunca apaga o que a pessoa escreveu: só preenche caixa vazia ou que ainda tem o que a busca anterior pôs. */
+const CEP_DICA='Digite o CEP para preencher rua e bairro. O CEP não é guardado.';
+export async function cepVerifica(inp){
+  const f=inp.closest('form'),h=$('#p-cep-h',f);
+  if(!f||!h) return;
+  const d=cepDigitos(inp.value);
+  if(!cepCompleto(inp.value)){inp.dataset.ult='';inp.dataset.busca='';h.textContent=CEP_DICA;return;}
+  if(inp.dataset.ult===d||inp.dataset.busca===d) return;   /* já resolvido, ou a busca deste CEP ainda está a caminho */
+  inp.dataset.busca=d;h.textContent='Buscando endereço…';
+  const r=await buscarCep(d);
+  if(inp.dataset.busca!==d||!inp.isConnected) return;       /* o CEP mudou, ou o formulário fechou, enquanto esperava */
+  inp.dataset.busca='';
+  if(!r.ok){
+    if(r.erro==='rede'){h.textContent='Não foi possível buscar o endereço agora. Preencha à mão (ao sair desta caixa, tento de novo).';return;}
+    inp.dataset.ult=d;
+    h.textContent=r.erro==='invalido'?'CEP inválido. Confira os números.':'CEP não encontrado. Confira os números ou preencha o endereço à mão.';return;
+  }
+  inp.dataset.ult=d;
+  const onde=r.cidade?(r.cidade+(r.uf?' - '+r.uf:'')):'';
+  const preenche=function(el,v){
+    if(!el||!v) return false;
+    if(el.value.trim()===''||el.value===el.dataset.auto){el.value=v;el.dataset.auto=v;return true;}
+    return false;
+  };
+  const rua=$('#p-end',f),bai=$('#p-bai',f);
+  const okRua=preenche(rua,r.rua?r.rua+', ':''),okBai=preenche(bai,r.bairro);
+  if(!r.rua&&!r.bairro) h.textContent='Este CEP é da cidade inteira'+(onde?' ('+onde+')':'')+'. Preencha rua e bairro.';
+  else if(!okRua&&!okBai) h.textContent='Rua e bairro já estavam preenchidos: deixei como estão.'+(onde?' ('+onde+')':'');
+  else h.textContent='Endereço preenchido'+(onde?' ('+onde+')':'')+'. Confira e digite o número.';
+  if(okRua&&rua){try{rua.focus();rua.setSelectionRange(rua.value.length,rua.value.length);}catch(e){}}
+}
 export function patientForm(p,companyId){
   p=p||{};
   const emp=p.empresaId||companyId||'';
@@ -34,6 +68,7 @@ export function patientForm(p,companyId){
     '<label for="p-nasc">Nascimento</label>'+dateField('p-nasc','nasc',p.nasc,{clear:true})+'<label for="p-tel">Telefone</label><input id="p-tel" name="tel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.tel))+'" value="'+val(telParaCampo(p.tel))+'">'+
     '<div class="two tels"><div><label for="p-rn">Responsável</label><input id="p-rn" name="respNome" autocomplete="off" autocapitalize="words" placeholder="Nome e parentesco" value="'+val(p.respNome)+'"></div><div><label for="p-rt">Telefone do responsável</label><input id="p-rt" name="respTel" type="tel" inputmode="tel" data-kind="tel" autocomplete="off" placeholder="(00) 00000-0000" data-orig="'+val(telParaCampo(p.respTel))+'" value="'+val(telParaCampo(p.respTel))+'"></div></div></fieldset>'+
     '<fieldset><legend>Endereço</legend>'+
+    '<label for="p-cep">CEP</label><input id="p-cep" name="cep" inputmode="numeric" data-kind="cep" autocomplete="postal-code" maxlength="9" placeholder="00000-000" aria-describedby="p-cep-h"><p class="hint" id="p-cep-h" role="status" aria-live="polite">'+CEP_DICA+'</p>'+
     '<label for="p-end">Rua e número</label><input id="p-end" name="endereco" autocomplete="off" autocapitalize="words" value="'+val(p.endereco)+'">'+
     '<label for="p-bai">Bairro</label><input id="p-bai" name="bairro" autocomplete="off" autocapitalize="words" value="'+val(p.bairro)+'">'+
     '<label for="p-ref">Como chegar e acessar</label><textarea id="p-ref" name="ref" placeholder="Ponto de referência, portaria, interfone, animais">'+val(p.ref)+'</textarea></fieldset>'+
