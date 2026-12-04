@@ -68,7 +68,7 @@ O assistente tem 9 etapas e te diz exatamente o que clicar em cada uma: confere 
 ## O que foi verificado e o que NÃO foi
 
 Verificado (testes que rodam no seu computador):
-- `bash backup/ensaio-local.sh` (precisa do Docker): backup → cifrar → decifrar → restaurar num PostgreSQL 17 de verdade, com **as migrações reais do projeto** e dados fictícios com acento, aspas, `;` e quebra de linha. **30 verificações**: conteúdo idêntico (md5 de cada tabela), RLS e estrutura iguais, contas recriadas, e as **recusas** (usuário administrador, chave errada, arquivo adulterado, destino que não está vazio, senha errada).
+- `bash backup/ensaio-local.sh` (precisa do Docker): backup → cifrar → decifrar → restaurar num PostgreSQL 17 de verdade, com **todas as migrações reais do projeto** (desde 04/12/2026 também as de permissões mínimas e de limite de registros, que faltavam) e dados fictícios com acento, aspas, `;` e quebra de linha. **32 verificações** (04/12/2026): conteúdo idêntico (md5 de cada tabela), RLS e estrutura iguais, contas recriadas, e as **recusas** (usuário administrador, chave errada, arquivo adulterado, destino que não está vazio, senha errada).
 - `bash backup/ensaio-assistente-simulado.sh`: roda o assistente inteiro com `gh`, `age` e área de transferência falsos e confere **onde os segredos entram e onde não podem aparecer**. **29 verificações.**
 - Os scripts e o fluxo passam no `shellcheck` e no `actionlint`.
 - A role `backup_ro` foi testada **no banco real** (numa transação desfeita): lê tudo e recusa escrita.
@@ -76,14 +76,20 @@ Verificado (testes que rodam no seu computador):
 
 **Verificado em 25/11/2026 (primeira execução real):** a conexão do GitHub ao Supabase pelo Session pooler e o `pg_dump 17` por ele; o primeiro backup no GitHub Actions (cifrado, 9 KB, sem senha no log); e a **restauração completa num projeto Supabase de verdade** (`cuidar-em-casa-restauracao-teste`, depois apagado), com as contas recriadas. O roteiro está em [`ROTEIRO_RESTAURACAO.md`](ROTEIRO_RESTAURACAO.md).
 
+**Verificado em 04/12/2026 (D1, só leitura no repositório privado, sem baixar artefato):**
+- **O backup agendado roda sozinho:** 8 execuções agendadas seguidas, todas com sucesso, de 26/11 a 04/12/2026 (38 a 50 s cada). Cada uma gravou o `ultimo-backup.txt` (último: 04/12 14:04 UTC, PostgreSQL 17.11, as 7 tabelas com linhas).
+- **O horário não é garantido:** o agendamento é 05:30 UTC (02:30 em Brasília), mas as execuções começaram entre 05:30 e 17:20 UTC, e no dia 01/12 (UTC) não houve execução no horário; a seguinte veio em 02/12 00:12 UTC. O maior intervalo entre dois backups foi de cerca de 31 h (30/11 17:20 a 02/12 00:12 UTC). É o comportamento conhecido do agendador do GitHub (atrasa ou descarta disparos em horário de pico); com retenção de 30 dias, não compromete a cópia. Se um dia o intervalo passar de 48 h, investigar.
+- **Retenção de 30 dias confirmada:** os 9 artefatos existentes (o manual de 25/11 e os 8 agendados) expiram 30 dias depois de criados.
+- **`lembrete-ensaio.yml`:** ativo, agendado para o dia 25 de fevereiro, maio, agosto e novembro às 12:00 UTC. Rodou à mão em 25/11/2026: a primeira tentativa falhou por erro temporário da API do GitHub (`GraphQL: Something went wrong`), a segunda criou a tarefa #1 (já fechada depois do ensaio). Próximo disparo: 25/02/2027.
+- **Arquivos do repositório privado idênticos aos modelos desta pasta** (ignorando fim de linha): `scripts/restaurar.sh`, `scripts/fazer-backup.sh`, `README.md`, `.github/workflows/backup.yml` e `.github/workflows/lembrete-ensaio.yml`. Nenhuma divergência.
+
 **Ainda NÃO verificado:**
-- O backup agendado das 02:30 rodando sozinho (conferir na aba Actions do repositório privado no dia seguinte).
-- O limite de retenção de artefatos para repositórios privados (padrão 90 dias; usamos 30).
 - Que uma conta restaurada consiga entrar pelo "Esqueci a senha" no app apontado para o projeto novo (o ensaio conferiu as contas no painel, não o login).
 
 ## Quando algo muda
 
 - **Nova tabela no app:** entra no backup sozinha (a role recebe leitura das tabelas futuras).
+- **Migração nova em `backend/sql/`:** incluir na lista do `ensaio-local.sh`. O teste `fonte-e-ferramentas/testes/unit/migracoes-nos-ensaios.test.mjs` falha se faltar (e também se um `ensaio-*.sh` de migração não aplicar todas as anteriores à que ele ensaia).
 - **Supabase subir para PostgreSQL 18:** o `pg_dump 17` do fluxo vai **falhar de propósito** (versão do cliente menor que a do servidor). Trocar `postgresql-client-17` por `-18` em `repositorio-privado/.github/workflows/backup.yml`.
 - **Suspeita sobre a senha do backup:** rode o assistente de novo; ele gera outra senha e atualiza a role e o segredo.
 - **O backup falhou:** o GitHub avisa por e-mail. Veja a aba Actions do repositório privado.
