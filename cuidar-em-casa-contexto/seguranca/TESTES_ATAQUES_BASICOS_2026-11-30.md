@@ -145,3 +145,57 @@ Teste de navegador contra o Supabase simulado (`harness.py`): entrar, cadastrar 
   1. `excluir_minha_conta()` pode ser executada por usuários logados via `/rest/v1/rpc/`. **É de propósito**: é o botão "Excluir minha conta". A função não recebe parâmetro (o alvo é sempre `auth.uid()`), tem `search_path` vazio, só executa para `authenticated` (conferido em T4: sem login, 401) e exige senha confirmada há menos de 10 minutos.
   2. Proteção contra senhas vazadas desligada: depende do plano Pro (decisão de 30/11).
 - **Performance, só informativos:** 4 índices ainda sem uso (`visits_service_type_idx`, `recurrences_service_type_idx`, `patients_user_company_idx`, `visits_user_data_idx`). Esperado com poucos dados; reavaliar quando houver uso real, não remover agora.
+
+## Complemento de 04/12/2026: teste automático (`seguranca.sh`, tarefas S1, S3 e S5)
+
+`fonte-e-ferramentas/testes/seguranca.sh` (o trabalho fica em `seguranca.py`, só biblioteca padrão do Python) transforma T4, T5 e T7 em teste automático, junto com a conferência dos cabeçalhos da produção, a política de senha do servidor (S3) e a validade do token (S5). Ele não guarda nada no repositório e não tem segredo no código.
+
+**Por que dois modos.** O cadastro do projeto exige confirmação por e-mail (`/auth/v1/settings`: `mailer_autoconfirm: false`). Uma conta descartável criada pelo cadastro comum gastaria a cota de 2 e-mails por hora e não entraria sem confirmar. Decisão da coordenação (04/12): o modo padrão não cria conta; o modo com contas usa a chave secreta, e só o dono do projeto roda esse modo, no próprio terminal (tarefa V9). "Confirm email" no painel não foi mexido.
+
+| Modo | Como rodar | O que confere |
+|---|---|---|
+| Sem chave (padrão; não cria nada) | `bash cuidar-em-casa-contexto/fonte-e-ferramentas/testes/seguranca.sh` | Cabeçalhos da produção iguais ao `vercel.json` da `main` e marcador da página (11). T4: 7 tabelas × leitura, inserção, alteração e exclusão sem login (28), `rpc/excluir_minha_conta`, mapa da API, GraphQL, `/auth/v1/admin/users`, buckets (5). S3: política de senha (7). |
+| Com chave (tarefa V9) | `read -rs CUIDAR_CHAVE_SECRETA && export CUIDAR_CHAVE_SECRETA && bash cuidar-em-casa-contexto/fonte-e-ferramentas/testes/seguranca.sh; unset CUIDAR_CHAVE_SECRETA` | Tudo acima, mais: contagem de usuários e das 7 tabelas antes; duas contas descartáveis (`seguranca-a-…@example.com`, `seguranca-b-…@example.com`) criadas já confirmadas pela API de administração (nenhum e-mail enviado), com senha aleatória só em memória; A grava 1 registro em cada tabela (marcado `TESTE-SEGURANCA`); **T5** (B lê, lista, altera, apaga, "puxa" o paciente, cria em nome de A, cria ligado a paciente, empresa e tipo de A, sobrescreve pelo mesmo id); **T7** (B nasce com `role: admin` nos metadados e ainda os grava de novo pela API; com o token novo continua vendo só o que é dele e não lista usuários); A confere tudo intacto; **S5** (validade `exp − iat` do token); limpeza com `excluir_minha_conta` (login com senha na hora; se falhar, pela API de administração, e a falha aparece); contagem final igual à inicial. |
+
+Variáveis opcionais: `CUIDAR_VALIDADE_MAX_MIN` (S5: falha se o token valer mais que isso), `CUIDAR_SB_URL`, `CUIDAR_SB_ANON` e `CUIDAR_SITE_URL` (`-` pula os cabeçalhos; usado no ensaio local). Saída: 0 tudo certo, 1 alguma falha.
+
+Contra um Supabase **local** (endereço 127.0.0.1 ou localhost), o script também tenta alterar e apagar **sem filtro**. Com filtro, o Postgres aplica a política de leitura, então uma política de alteração aberta demais não é alcançável; sem filtro seria, mas o Supabase recusa `UPDATE`/`DELETE` sem `WHERE` (`pg-safeupdate`, erro 21000). Essa tentativa nunca roda na produção, porque, se a trava falhasse, mexeria em dados de todas as contas.
+
+### Resultado na produção (04/12/2026, modo sem chave)
+
+**51 OK, 0 falhas.** T4: as 29 tentativas sem login voltaram `401 42501`; mapa da API 401; GraphQL sem nomes de tabela do app; `/auth/v1/admin/users` 401; nenhum bucket. Cabeçalhos no ar iguais aos da `main` (marcador `91a435717209`). Contagem do banco antes e depois, lida por SQL: 4 usuários; profiles 3, companies 9, patients 12, visits 18, recurrences 6, recurrence_exceptions 1, service_types 25. Igual nas duas leituras, e 0 contas `@example.com`.
+
+### S3: política de senha no servidor
+
+Verificado **sem criar conta**: um cadastro com senha de 1 caractere é sempre recusado (o Supabase não aceita configurar mínimo abaixo de 6), então nunca cria conta nem envia e-mail, e a resposta traz a regra configurada. Resposta da produção: `422 weak_password`, "pelo menos 8 caracteres" e "pelo menos um de cada: minúscula, maiúscula, número, símbolo". Duas sondas que também são recusadas (`abcdefgh`, `Abcdefg1`) confirmaram `reasons: ["characters"]`. **Conclusão: o servidor aplica a mesma regra que a tela mostra.** O app confere localmente só o tamanho (8) e deixa as classes de caractere para o servidor, que recusa com a mensagem certa (`weak_password` em `data/supabase.js`). Registrado no `BACKEND.md` §11 item 13.
+
+### Ensaio do modo com contas (Supabase local em Docker, 04/12/2026)
+
+Supabase CLI 3.5.0 em pasta temporária, com portas próprias (59220 a 59229) e nome de projeto próprio, sem mexer em outro stack que estava rodando. As 14 migrações do projeto foram aplicadas na ordem da produção. O Auth foi configurado como a produção: confirmação de e-mail ligada, mínimo de 8 caracteres com as 4 classes, token de 1 h. Antes, foi criada uma conta "real" do ensaio com um paciente, para mostrar que o script não toca nela e para o T4 ter o que vazar.
+
+- **Rodada limpa: 139 OK, 0 falhas.** Contagem inicial: 1 usuário e 1 paciente. No meio: 3 usuários (o script confere que a contagem enxerga as 2 contas novas). Final: 1 usuário e 1 paciente, igual à inicial. As duas contas foram apagadas com `excluir_minha_conta` (204) e a API de administração confirmou 404 para as duas. A conta "real" continuou com o seu paciente.
+- **Sabotagens de controle** (cada uma desfeita em seguida):
+
+| # | Sabotagem | Acusada? |
+|---|---|---|
+| 1 | Política: qualquer conta logada lê os pacientes de todas | Sim, 4 falhas (T5 por id e lista inteira, T7, A vendo o paciente de B) |
+| 2 | Política: quem tem `role: admin` nos `user_metadata` lê todos os atendimentos | Sim, 3 falhas (T7 e T5) |
+| 3 | `anon` com leitura de pacientes | Sim, 2 falhas (T4 leitura e mapa da API) |
+| 4 | Política de alteração de empresas aberta (`using (true)`) | Não, e não é escape: pela API não há como explorar. Com filtro vale a política de leitura (0 linhas); sem filtro o Supabase recusa (21000). |
+| 5 | `excluir_minha_conta` sem permissão para `authenticated` | Sim, 2 falhas; a limpeza pelo plano B apagou as contas e a contagem final bateu |
+| 6 | Política de exclusão de atendimentos aberta | Não, pelo mesmo motivo do item 4 |
+| 7 | Item 4 **e** a trava de UPDATE/DELETE sem filtro desligada (`safeupdate` tirado do papel `authenticator`) | Sim, 9 falhas (7 tabelas aceitaram alteração em massa; empresa de A alterada) |
+
+- **S5 no ensaio:** token de 3600 s. Com `CUIDAR_VALIDADE_MAX_MIN=30` falha, com 60 passa. Depois de mudar a validade do Supabase local para 30 min (o que o usuário fará no painel, V2), mede **1800 s** e passa com teto de 30.
+- **S3 no ensaio:** com a política afrouxada no Supabase local (mínimo 6, sem classes), 5 falhas. A sonda de 1 caractere continuou sem criar conta.
+- **Cabeçalhos:** com o `vercel.json` local alterado (`nosniff` trocado), 3 falhas (cabeçalho e marcadores).
+
+Limite conhecido: o modo com contas ainda não rodou na produção. Isso depende do dono do projeto (tarefa V9).
+
+### Roteiro para o usuário: reduzir a validade do token (§11 item 22, tarefa V2)
+
+1. Entrar em https://supabase.com/dashboard/project/ynbqblvdtgwabczbssfp/settings/jwt (Project Settings → **JWT Keys**).
+2. Achar **Access token expiry time** (em painéis com as chaves novas, fica na parte do segredo JWT antigo, "Legacy JWT Secret"). Hoje: 3600 segundos.
+3. Trocar para **1800** (30 min) ou **900** (15 min) e salvar. A documentação do Supabase não recomenda menos de 5 min. O app renova o token sozinho antes de vencer, então ninguém é deslogado. O efeito vale para tokens emitidos depois da mudança; os antigos vencem no prazo antigo.
+4. Não mexer em mais nada da página (principalmente **não** trocar nem gerar segredo ou chave: isso derrubaria todas as sessões e o app).
+5. Medir: rodar o modo com chave com teto, por exemplo `read -rs CUIDAR_CHAVE_SECRETA && export CUIDAR_CHAVE_SECRETA && CUIDAR_VALIDADE_MAX_MIN=30 bash cuidar-em-casa-contexto/fonte-e-ferramentas/testes/seguranca.sh; unset CUIDAR_CHAVE_SECRETA`. Esperado: `o token vale 1800 s (30 min)` e `OK token vale no maximo 30 min`.
