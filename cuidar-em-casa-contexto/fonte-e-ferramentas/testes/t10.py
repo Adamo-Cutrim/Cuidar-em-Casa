@@ -9,6 +9,7 @@ ok = [0, 0]
 def chk(name, cond, extra=''):
     ok[0 if cond else 1] += 1; print(('  OK   ' if cond else '  FALHA ') + name + (' ' + str(extra) if extra != '' else ''))
 E = 'folha.ana@teste.com'; PW = 'Senha-segura-1'
+PADRAO = ['Consulta', 'Curativo', 'Aplicação de medicação', 'Fisioterapia', 'Coleta de exame', 'Avaliação']   # TIPOS_ATEND (site/src/app/catalog.js)
 def saved(pg):
     for _ in range(40):
         if pg.locator('#foot').count() and pg.locator('#foot').inner_text().startswith('Dados privados'): return True
@@ -25,7 +26,18 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append('console:' + m.text) if m.type == 'error' else None)
     pg.goto(URL); pg.wait_for_selector('#gate h1'); pg.locator('[data-action="auth-create"]').click(); pg.wait_for_selector('#f-criar')
     pg.fill('#a-nome', 'Ana Folha'); pg.fill('#a-email', E); pg.fill('#a-senha', PW); pg.fill('#a-conf', PW); pg.locator('#f-criar button[type=submit]').click(); pg.wait_for_selector('#gate', state='hidden', timeout=8000)
+
+    print('0) Tipos dos exemplos (BACKEND 11 item 16, D4): com os exemplos na tela, gravar nao leva ao banco os tipos que so eles usam')
+    abrir_atendimentos(pg)
+    chk('com os exemplos, a lista mostra os tipos deles', 'Curativo pós-cirúrgico' in folha(pg) and 'Avaliação e sinais vitais' in folha(pg))
+    pg.locator('#sheet-root [data-action="new-tipo"]').click(); pg.wait_for_selector('#f-tipo')
+    pg.fill('#t-nome', 'Banho no leito'); pg.locator('#f-tipo button[type=submit]').click(); saved(pg); pg.wait_for_timeout(300)
+    chk('o banco recebe os tipos padrao e o criado, sem os que so os exemplos usam', tipos_db() == sorted(PADRAO + ['Banho no leito']), tipos_db())
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.locator('[data-action="clear-demo"]').click(); saved(pg)
+    abrir_atendimentos(pg)
+    chk('depois de apagar os exemplos, os tipos que so eles usavam saem da lista', 'Curativo pós-cirúrgico' not in folha(pg) and 'Avaliação e sinais vitais' not in folha(pg) and 'Banho no leito' in folha(pg))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 
     print('A) Menu > Atendimentos abre uma folha, como os outros itens do menu')
     fundo = pg.locator('#top h1').inner_text()
@@ -45,6 +57,7 @@ with sync_playwright() as p:
     pg.fill('#t-nome', 'Troca de sonda'); pg.locator('#f-tipo button[type=submit]').click(); saved(pg); pg.wait_for_timeout(300)
     chk('salvar volta para a lista, com o tipo novo', titulo_folha(pg) == 'Atendimentos' and 'Troca de sonda' in folha(pg))
     chk('o tipo novo foi para o banco', 'Troca de sonda' in tipos_db(), tipos_db())
+    chk('nenhuma gravacao depois de apagar os exemplos levou os tipos deles ao banco', not ({'Curativo pós-cirúrgico', 'Avaliação e sinais vitais'} & set(tipos_db())), tipos_db())
 
     print('C) Renomear e excluir tambem voltam para a lista')
     pg.locator('#sheet-root [data-action="open-tipo"][data-name="Troca de sonda"]').click(); pg.wait_for_selector('#f-tipo')
