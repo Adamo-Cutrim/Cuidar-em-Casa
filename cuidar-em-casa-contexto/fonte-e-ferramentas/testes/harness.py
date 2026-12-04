@@ -4,10 +4,13 @@ Reproduz o esquema normalizado aplicado em 18/11/2026 (backend/sql/): colunas ti
 constraints, chaves estrangeiras compostas com user_id, cascatas, unicidades e RLS (cada usuário só
 enxerga e altera as próprias linhas). Implementa só a parte do PostgREST e do Auth que o app usa.
 
-Uso:  python3 harness.py mock     -> API em http://127.0.0.1:8766
-      python3 harness.py static   -> site em http://127.0.0.1:8765 (pasta SITE_DIR, com os cabeçalhos do vercel.json)
+Uso:  python3 harness.py mock     -> API em http://127.0.0.1:BASE+1 (e o ViaCEP simulado em BASE+2)
+      python3 harness.py static   -> site em http://127.0.0.1:BASE (pasta SITE_DIR, com os cabeçalhos do vercel.json)
+      BASE = CUIDAR_PORTA_BASE (padrão 8765). Sessões que rodam testes ao mesmo tempo usam bases diferentes (ex.: 9100, 9200).
 """
 import sys, json, re, time, os, secrets, uuid, datetime
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765'))   # site = PORTA, Supabase simulado = PORTA+1, ViaCEP simulado = PORTA+2
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765'))   # site = PORTA, Supabase simulado = PORTA+1, ViaCEP simulado = PORTA+2
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
@@ -380,6 +383,6 @@ class Static(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     if sys.argv[1] == 'mock':
         import threading
-        threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', 8767), Mock).serve_forever, daemon=True).start()   # ViaCEP simulado (mesmo estado do mock)
-        ThreadingHTTPServer(('127.0.0.1', 8766), Mock).serve_forever()
-    else: ThreadingHTTPServer(('127.0.0.1', 8765), Static).serve_forever()
+        threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', PORTA + 2), Mock).serve_forever, daemon=True).start()   # ViaCEP simulado (mesmo estado do mock)
+        ThreadingHTTPServer(('127.0.0.1', PORTA + 1), Mock).serve_forever()
+    else: ThreadingHTTPServer(('127.0.0.1', PORTA), Static).serve_forever()

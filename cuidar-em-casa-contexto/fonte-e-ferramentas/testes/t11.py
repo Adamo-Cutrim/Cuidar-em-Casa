@@ -2,7 +2,7 @@
 nomes com maiuscula no teclado). Cria a conta campos.ana@teste.com. Rode com ./rodar_testes.sh."""
 import json, os, urllib.request
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 def mock(path): return json.loads(urllib.request.urlopen(M + path).read() or b'null')
 E = 'campos.ana@teste.com'; PW = 'Senha-segura-1'
 def pacientes(): return mock('/__mock/rows?t=patients&email=' + E)
@@ -17,9 +17,9 @@ def saved(pg):
 def erro(pg): return pg.locator('#f-err').inner_text() if pg.locator('#f-err').count() else ''
 def digita(pg, sel, txt): pg.locator(sel).fill(''); pg.locator(sel).click(); pg.locator(sel).press_sequentially(txt, delay=10)
 GRAVA_TEL_ANTIGO = """async (id) => { const s = JSON.parse(localStorage.getItem('cuidar-em-casa:sb') || sessionStorage.getItem('cuidar-em-casa:sb'));
-  const r = await fetch('http://127.0.0.1:8766/rest/v1/patients?on_conflict=id', {method: 'POST', headers: {apikey: 'sb_publishable_Tuay0Raxi1UIqQLi1pNrcA_hqdThXOV',
+  const r = await fetch('__M__/rest/v1/patients?on_conflict=id', {method: 'POST', headers: {apikey: 'sb_publishable_Tuay0Raxi1UIqQLi1pNrcA_hqdThXOV',
     Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates'},
-    body: JSON.stringify([{id: id, nome: 'Helena Campos', tel: 'ligar a tarde: 9876-5432'}])}); return r.status; }"""
+    body: JSON.stringify([{id: id, nome: 'Helena Campos', tel: 'ligar a tarde: 9876-5432'}])}); return r.status; }""".replace('__M__', M)
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None); errs = []

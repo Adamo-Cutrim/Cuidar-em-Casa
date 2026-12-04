@@ -3,7 +3,7 @@ antigo, o cache dos arquivos e a copia cifrada do PIN tem de ficar LIMPO ao abri
 Rode com ./rodar_testes.sh."""
 import os, shutil
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA
 AQUI = os.path.dirname(os.path.abspath(__file__)); SW = os.path.join(os.environ['SITE_DIR'], 'sw.js'); VJ = os.path.join(os.environ['SITE_DIR'], 'vercel.json')
 ok = [0, 0]
 def chk(name, cond, extra=''):

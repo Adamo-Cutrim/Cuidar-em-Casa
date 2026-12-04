@@ -2,7 +2,7 @@
 Cria a conta cep.ana@teste.com. Rode com ./rodar_testes.sh."""
 import json, os, urllib.request
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 def mock(path): return json.loads(urllib.request.urlopen(M + path).read() or b'null')
 E = 'cep.ana@teste.com'; PW = 'Senha-segura-1'
 def pacientes(): return mock('/__mock/rows?t=patients&email=' + E)
@@ -130,7 +130,7 @@ with sync_playwright() as p:
 
     print('H3) Pagina com a politica de seguranca ANTIGA (cache velho): o aviso diz o que fazer, e a busca volta ao recarregar')
     vj = os.path.join(os.environ['SITE_DIR'], 'vercel.json'); original = open(vj, encoding='utf-8').read()
-    novo_json = original.replace('http://127.0.0.1:8767', '')   # a politica velha: so o Supabase simulado
+    novo_json = original.replace('http://127.0.0.1:%d' % (PORTA + 2), '')   # a politica velha: so o Supabase simulado
     assert novo_json != original
     open(vj, 'w', encoding='utf-8').write(novo_json)
     try:
