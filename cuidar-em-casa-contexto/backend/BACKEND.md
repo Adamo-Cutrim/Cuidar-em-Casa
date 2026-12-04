@@ -432,6 +432,7 @@ Todas as tabelas de dados têm `user_id uuid not null default auth.uid()` com FK
 
 | Data | Mudança |
 |---|---|
+| 04/12/2026 | (Claude Code, tarefa D3) Teste `unit/migracoes-nos-ensaios.test.mjs`: o ensaio do backup (`backup/ensaio-local.sh`) tem de aplicar todas as migrações de `backend/sql/`, e cada `testes/ensaio-*.sh` todas até a data da migração que ensaia (exceção: o par `segredo_do_aparelho`, criado e desfeito em 25/11). O teste achou que o ensaio do backup não aplicava `2026-11-24_permissoes_minimas_e_datas_protegidas.sql` nem `2026-11-25_limite_de_registros_por_conta.sql`; incluídas, o ensaio passou com 32 verificações OK. |
 | 18/11/2026 | Criação a partir de `PLANO_SUPABASE.md`, `AUDITORIA_2026-11-16.md`, `INDICE.md` e do código da v14. Sessão dedicada à frente de back-end. |
 | 18/11/2026 | Descoberto o projeto Supabase de testes já existente, com esquema jsonb por linha (RLS, vazio) e a tabela `site_stage` com leitura pública. Verificado e testado o isolamento entre 2 usuários (desfeito). |
 | 18/11/2026 16:51 | (Claude Code) Site publicado na Vercel (projeto `cuidar-em-casa`, ligado ao GitHub, deploy automático da `main`). Usuário configurou as URLs do Auth e testou no celular sem erros. Tabela `site_stage` apagada (migração `remove_site_stage`). Pontos 7 e 11 resolvidos. |

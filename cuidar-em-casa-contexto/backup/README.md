@@ -68,7 +68,7 @@ O assistente tem 9 etapas e te diz exatamente o que clicar em cada uma: confere 
 ## O que foi verificado e o que NÃO foi
 
 Verificado (testes que rodam no seu computador):
-- `bash backup/ensaio-local.sh` (precisa do Docker): backup → cifrar → decifrar → restaurar num PostgreSQL 17 de verdade, com **as migrações reais do projeto** e dados fictícios com acento, aspas, `;` e quebra de linha. **30 verificações**: conteúdo idêntico (md5 de cada tabela), RLS e estrutura iguais, contas recriadas, e as **recusas** (usuário administrador, chave errada, arquivo adulterado, destino que não está vazio, senha errada).
+- `bash backup/ensaio-local.sh` (precisa do Docker): backup → cifrar → decifrar → restaurar num PostgreSQL 17 de verdade, com **todas as migrações reais do projeto** (desde 04/12/2026 também as de permissões mínimas e de limite de registros, que faltavam) e dados fictícios com acento, aspas, `;` e quebra de linha. **32 verificações** (04/12/2026): conteúdo idêntico (md5 de cada tabela), RLS e estrutura iguais, contas recriadas, e as **recusas** (usuário administrador, chave errada, arquivo adulterado, destino que não está vazio, senha errada).
 - `bash backup/ensaio-assistente-simulado.sh`: roda o assistente inteiro com `gh`, `age` e área de transferência falsos e confere **onde os segredos entram e onde não podem aparecer**. **29 verificações.**
 - Os scripts e o fluxo passam no `shellcheck` e no `actionlint`.
 - A role `backup_ro` foi testada **no banco real** (numa transação desfeita): lê tudo e recusa escrita.
@@ -84,6 +84,7 @@ Verificado (testes que rodam no seu computador):
 ## Quando algo muda
 
 - **Nova tabela no app:** entra no backup sozinha (a role recebe leitura das tabelas futuras).
+- **Migração nova em `backend/sql/`:** incluir na lista do `ensaio-local.sh`. O teste `fonte-e-ferramentas/testes/unit/migracoes-nos-ensaios.test.mjs` falha se faltar (e também se um `ensaio-*.sh` de migração não aplicar todas as anteriores à que ele ensaia).
 - **Supabase subir para PostgreSQL 18:** o `pg_dump 17` do fluxo vai **falhar de propósito** (versão do cliente menor que a do servidor). Trocar `postgresql-client-17` por `-18` em `repositorio-privado/.github/workflows/backup.yml`.
 - **Suspeita sobre a senha do backup:** rode o assistente de novo; ele gera outra senha e atualiza a role e o segredo.
 - **O backup falhou:** o GitHub avisa por e-mail. Veja a aba Actions do repositório privado.
