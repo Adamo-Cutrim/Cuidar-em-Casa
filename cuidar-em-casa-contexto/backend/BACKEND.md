@@ -428,10 +428,25 @@ Todas as tabelas de dados têm `user_id uuid not null default auth.uid()` com FK
 
 - **v17 (24/11/2026):** a camada de dados descrita acima agora está em `site/src/data/rows.js` (mapa app ↔ banco, seção 9.6) e `site/src/data/sync.js` (gravação incremental e ordem de envio). O cliente HTTP, o login e a sessão estão em `site/src/data/supabase.js` (v17 parte 3b).
 
+## 9.8 Avisos (advisors) do Supabase: situação em 04/12/2026
+
+Rodados em 04/12/2026 (tarefa D2) pelo conector, no projeto `ynbqblvdtgwabczbssfp`. Rodar de novo depois de cada migração (regra 3 da ESTRUTURA_BASE §7).
+
+| Tipo | Aviso | Nível | Situação | Motivo |
+|---|---|---|---|---|
+| Segurança | `auth_leaked_password_protection` (proteção contra senhas vazadas desligada) | WARN | **Esperado** | Só existe no plano Pro; decisão do usuário de 30/11/2026 (§11 item 20). Rever se o projeto for para o Pro. |
+| Segurança | `authenticated_security_definer_function_executable` em `public.excluir_minha_conta()` | WARN | **Esperado** | O botão "Excluir minha conta" precisa chamar a função; ela só serve a `authenticated`, não tem parâmetro e exige senha confirmada há menos de 10 minutos (§11 item 23). Não revogar `EXECUTE`. |
+| Desempenho | `unused_index` em `visits_user_data_idx` (`visits (user_id, data)`) | INFO | **Adiado (manter)** | Com 7 a 25 linhas por tabela o PostgreSQL prefere ler a tabela inteira e nunca usa o índice; com o volume de uma conta em uso (até 60.000 atendimentos, §9.1) a consulta por conta e data passa a depender dele. Remover seria `DROP INDEX` no banco real (caso essencial: perguntar) e sem ganho. Rever quando houver contas com centenas de atendimentos. |
+| Desempenho | `unused_index` em `patients_user_company_idx` (`patients (user_id, company_id)`) | INFO | **Adiado (manter)** | Cobre a chave estrangeira composta para `companies` (`on delete set null`): sem ele, apagar uma empresa varre todos os pacientes. Mesmo motivo de volume. |
+| Desempenho | `unused_index` em `visits_service_type_idx` e `recurrences_service_type_idx` (`(user_id, service_type_id)`) | INFO | **Adiado (manter)** | Cobrem as chaves estrangeiras para `service_types` (`on delete set null`, v18b): apagar um tipo usaria varredura completa. Mesmo motivo de volume. |
+
+Conferido também por SQL de leitura: as 13 chaves estrangeiras do schema `public` têm índice que começa pelas mesmas colunas (nenhum aviso `unindexed_foreign_keys`); estatísticas de uso das 7 tabelas com 1 a 25 linhas vivas, por isso as leituras sequenciais. **Nenhuma migração foi necessária.**
+
 ## 13. Histórico deste documento
 
 | Data | Mudança |
 |---|---|
+| 04/12/2026 | (Claude Code, tarefa D2) Advisors de segurança e de desempenho rodados: 2 avisos de segurança esperados (senhas vazadas, `excluir_minha_conta`) e 4 índices "não usados" (INFO) mantidos, porque cobrem chaves estrangeiras ou a consulta por data e só não são usados pelo volume pequeno de hoje. Todas as chaves estrangeiras têm índice; nenhuma migração. Tabela na seção 9.8. |
 | 18/11/2026 | Criação a partir de `PLANO_SUPABASE.md`, `AUDITORIA_2026-11-16.md`, `INDICE.md` e do código da v14. Sessão dedicada à frente de back-end. |
 | 18/11/2026 | Descoberto o projeto Supabase de testes já existente, com esquema jsonb por linha (RLS, vazio) e a tabela `site_stage` com leitura pública. Verificado e testado o isolamento entre 2 usuários (desfeito). |
 | 18/11/2026 16:51 | (Claude Code) Site publicado na Vercel (projeto `cuidar-em-casa`, ligado ao GitHub, deploy automático da `main`). Usuário configurou as URLs do Auth e testou no celular sem erros. Tabela `site_stage` apagada (migração `remove_site_stage`). Pontos 7 e 11 resolvidos. |
