@@ -3,7 +3,7 @@ Usa os dados de exemplo (Helena Prado: condicoes, alergia a Dipirona, medicament
 Rode com ./rodar_testes.sh."""
 import datetime, json, os, urllib.request
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 def mock(path): return json.loads(urllib.request.urlopen(M + path).read() or b'null')
 ok = [0, 0]
 def chk(name, cond, extra=''):

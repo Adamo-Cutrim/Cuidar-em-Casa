@@ -2,7 +2,7 @@
 Rode com ./rodar_testes.sh (sobe o mock e o site de teste). t1.py precisa ter rodado antes (cria a conta da Ana)."""
 import json, os, re, urllib.request, datetime
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 SHOT = os.environ.get('SHOT_DIR', '/tmp/')
 UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
 UUIDANY = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')

@@ -3,7 +3,7 @@ Cria duas contas: exclui.ana@teste.com (sera excluida) e fica.bia@teste.com (tem
 Rode com ./rodar_testes.sh."""
 import json, os, urllib.request
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 def mock(path): return json.loads(urllib.request.urlopen(M + path).read() or b'null')
 def rows(t, email): return mock('/__mock/rows?t=' + t + '&email=' + email) if email in mock('/__mock/users') else []
 ok = [0, 0]

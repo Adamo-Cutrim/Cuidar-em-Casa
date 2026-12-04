@@ -2,7 +2,7 @@
 Cria a conta contato.ana@teste.com. Rode com ./rodar_testes.sh."""
 import json, os, urllib.request
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8765/'; M = 'http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 def mock(path): return json.loads(urllib.request.urlopen(M + path).read() or b'null')
 E = 'contato.ana@teste.com'; PW = 'Senha-segura-1'
 def empresas(): return mock('/__mock/rows?t=companies&email=' + E)
@@ -22,9 +22,9 @@ def abrir_empresa(pg, nome):
     pg.locator('[data-action="tab"][data-tab="empresas"]').click(); pg.wait_for_timeout(250)
     pg.locator('[data-action="open-company"]', has_text=nome).first.click(); pg.wait_for_timeout(300)
 GRAVA_ANTIGA = """async () => { const s = JSON.parse(localStorage.getItem('cuidar-em-casa:sb') || sessionStorage.getItem('cuidar-em-casa:sb'));
-  const r = await fetch('http://127.0.0.1:8766/rest/v1/companies?on_conflict=id', {method: 'POST', headers: {apikey: 'sb_publishable_Tuay0Raxi1UIqQLi1pNrcA_hqdThXOV',
+  const r = await fetch('__M__/rest/v1/companies?on_conflict=id', {method: 'POST', headers: {apikey: 'sb_publishable_Tuay0Raxi1UIqQLi1pNrcA_hqdThXOV',
     Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates'},
-    body: JSON.stringify([{id: '11111111-1111-4111-8111-111111111111', nome: 'Clinica Antiga', contato: 'ligar a tarde, falar com Jose'}])}); return r.status; }"""
+    body: JSON.stringify([{id: '11111111-1111-4111-8111-111111111111', nome: 'Clinica Antiga', contato: 'ligar a tarde, falar com Jose'}])}); return r.status; }""".replace('__M__', M)
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None); errs = []

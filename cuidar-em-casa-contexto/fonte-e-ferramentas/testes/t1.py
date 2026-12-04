@@ -1,6 +1,6 @@
 import json, os
 from playwright.sync_api import sync_playwright
-URL='http://127.0.0.1:8765/'; M='http://127.0.0.1:8766'
+PORTA = int(os.environ.get('CUIDAR_PORTA_BASE', '8765')); URL = 'http://127.0.0.1:%d/' % PORTA; M = 'http://127.0.0.1:%d' % (PORTA + 1)
 SHOT=os.environ.get('SHOT_DIR','/tmp/')
 import urllib.request
 def mock(path):
