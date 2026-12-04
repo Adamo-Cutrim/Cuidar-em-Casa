@@ -1,4 +1,5 @@
 /* Tabela de ações (data-action) e ouvintes globais de clique, envio, digitação e teclado. */
+import {TIPOS_ATEND} from '../app/catalog.js';
 import {addTipo,deleteTipo,findCompany,findPatient,hasExamples,noCompany,repCsv,repText,resolveVisit,visitById} from '../app/model.js';
 import {commit} from '../app/persistence.js';
 import {HEALTH_KEY,HIDE_KEY,ui,writeLocal} from '../app/state.js';
@@ -6,6 +7,7 @@ import {st} from '../app/store.js';
 import {addDays,brToIso,fromIso,iso,startOfWeek} from '../core/dates.js';
 import {parseMoney} from '../core/money.js';
 import {norm} from '../core/text.js';
+import {apagarTiposDosExemplos} from '../domain/tipos.js';
 import {setStatus} from '../domain/visit.js';
 import {boot,doCriar,doEntrar,doNova,doReset,doSenha,doExcluir,openConfig,openExcluir,openMenu,openPassword,openProfile,openSoon,sair,saveProfile,showGate} from './account.js';
 import {tipoOptions} from './bits.js';
@@ -26,6 +28,7 @@ function setWeek(start){
   renderAll();
 }
 function clearDemo(){
+  apagarTiposDosExemplos(st.S,TIPOS_ATEND);   /* antes de tirar os exemplos: os tipos que só eles usavam saem da lista (D4) */
   st.S.patients=st.S.patients.filter(x=>!x.ex);st.S.companies=st.S.companies.filter(x=>!x.ex);st.S.visits=st.S.visits.filter(x=>!x.ex);
   if(ui.fcomp!=='all'&&ui.fcomp!=='none'&&!findCompany(ui.fcomp)) ui.fcomp='all';
   commit();renderAll();toast('Exemplos apagados.');

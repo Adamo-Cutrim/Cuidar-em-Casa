@@ -29,3 +29,20 @@ export function deleteTipoNoEstado(state,nome){
   const k=tipoKey(nome);
   state.tipos=state.tipos.filter(t=>tipoKey(t)!==k);
 }
+/* Tipos que só existem por causa dos dados de exemplo (BACKEND §11 item 16, decidido em 04/12/2026): nomes usados por
+   atendimentos ou recorrências de exemplo (ex: true), que não estão na lista padrão e que nenhum dado real usa.
+   Devolve um Set de chaves (tipoKey). Sem exemplos, devolve vazio. */
+export function tiposSoDosExemplos(state,padroes){
+  const doEx=new Set(),real=new Set(),pad=new Set((padroes||[]).map(tipoKey));
+  (state.visits||[]).forEach(v=>{if(v&&v.tipo) (v.ex?doEx:real).add(tipoKey(v.tipo));});
+  (state.patients||[]).forEach(p=>{if(p&&p.rec&&p.rec.tipo) (p.ex?doEx:real).add(tipoKey(p.rec.tipo));});
+  const fica=new Set();
+  doEx.forEach(k=>{if(k&&!pad.has(k)&&!real.has(k)) fica.add(k);});
+  return fica;
+}
+/* "Apagar dados de exemplo": tira da lista os tipos que só os exemplos usavam. Chamar ANTES de tirar os exemplos do estado. */
+export function apagarTiposDosExemplos(state,padroes){
+  if(!Array.isArray(state.tipos)) return;
+  const soEx=tiposSoDosExemplos(state,padroes);
+  if(soEx.size) state.tipos=state.tipos.filter(t=>!soEx.has(tipoKey(t)));
+}
