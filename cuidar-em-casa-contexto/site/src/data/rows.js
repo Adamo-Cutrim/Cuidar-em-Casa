@@ -1,7 +1,8 @@
 /* Estado do app <-> linhas das tabelas do Supabase (BACKEND.md seções 9.2 e 9.6). Sem rede, sem DOM, sem variável global:
    o usuário, o estado e os ids de tipos já existentes entram como argumento. */
 import {isUuid,hashUuid} from '../core/ids.js';
-import {tipoKey,tipoId} from '../domain/tipos.js';
+import {tipoKey,tipoId,tiposSoDosExemplos} from '../domain/tipos.js';
+import {TIPOS_ATEND} from '../app/catalog.js';
 
 /* Ordem de gravação: pais antes de filhos. O tipo (service_types) vem antes dos atendimentos e recorrências que o referenciam (v18b). */
 export const T_ORDER=['companies','patients','service_types','visits','recurrences','recurrence_exceptions'];
@@ -22,10 +23,10 @@ export function desiredRows(state,userId,tipoIds){
   const dbId_=id=>dbId(userId,id);
   T_ORDER.forEach(function(t){D[t]=new Map();});
   /* Tipos de atendimento da lista, antes de tudo: atendimentos e recorrências apontam para o id do tipo (v18b). */
-  const tipoPorChave=new Map();
+  const tipoPorChave=new Map(),soDosExemplos=tiposSoDosExemplos(state,TIPOS_ATEND);   /* nomes que só os exemplos usam não vão ao banco (D4) */
   if(Array.isArray(state.tipos)) state.tipos.forEach(function(n){
     const k=tipoKey(n);
-    if(!k) return;
+    if(!k||soDosExemplos.has(k)) return;
     const id=tipoId(tipoIds,uid,n);
     if(D.service_types.has(id)) return;
     D.service_types.set(id,{id:id,user_id:uid,nome:String(n).trim()});
