@@ -432,6 +432,7 @@ Todas as tabelas de dados têm `user_id uuid not null default auth.uid()` com FK
 
 | Data | Mudança |
 |---|---|
+| 04/12/2026 | (Claude Code, tarefa D1) **Verificação do backup automático** (só leitura no repositório privado, sem baixar artefato): 8 execuções agendadas seguidas com sucesso de 26/11 a 04/12; horário real entre 05:30 e 17:20 UTC e um disparo perdido em 01/12 (maior intervalo entre backups: cerca de 31 h); retenção de 30 dias confirmada nos 9 artefatos; `lembrete-ensaio.yml` ativo (próximo: 25/02/2027); `restaurar.sh`, `fazer-backup.sh`, `README.md` e os dois fluxos do repositório privado idênticos aos da `main`. Detalhes em `backup/README.md`. |
 | 18/11/2026 | Criação a partir de `PLANO_SUPABASE.md`, `AUDITORIA_2026-11-16.md`, `INDICE.md` e do código da v14. Sessão dedicada à frente de back-end. |
 | 18/11/2026 | Descoberto o projeto Supabase de testes já existente, com esquema jsonb por linha (RLS, vazio) e a tabela `site_stage` com leitura pública. Verificado e testado o isolamento entre 2 usuários (desfeito). |
 | 18/11/2026 16:51 | (Claude Code) Site publicado na Vercel (projeto `cuidar-em-casa`, ligado ao GitHub, deploy automático da `main`). Usuário configurou as URLs do Auth e testou no celular sem erros. Tabela `site_stage` apagada (migração `remove_site_stage`). Pontos 7 e 11 resolvidos. |
