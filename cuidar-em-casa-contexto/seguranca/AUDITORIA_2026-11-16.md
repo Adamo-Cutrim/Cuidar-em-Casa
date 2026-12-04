@@ -64,3 +64,27 @@ J. LGPD. Dados de saúde são dados pessoais sensíveis. Em produção é necess
 ### Qualidade do código
 
 K. Arquivo único de cerca de 1900 linhas, sem testes automatizados no repositório (os testes desta auditoria ficaram fora do projeto). Para manter com segurança: separar em módulos (dados, tela, relatório, conta), guardar os testes junto do código e rodar um linter e um verificador de dependências na publicação.
+
+## Complemento de 04/12/2026: auditoria dos cabeçalhos da produção (tarefa S4)
+
+Leitura com `curl -I` de https://cuidar-em-casa-three.vercel.app em `/`, `/index.html`, `/app.js`, `/src/data/cep.js`, `/styles.css`, `/fonts/`, `/manifest.webmanifest`, `/icon.svg`, `/sw.js` e um caminho inexistente. A produção servia o marcador `91a435717209`, igual ao da `main`. Os cabeçalhos de segurança aparecem em todas as respostas, inclusive nas de erro 404.
+
+| Item | Na produção (04/12) | Situação | Proposta |
+|---|---|---|---|
+| HSTS | `max-age=63072000; includeSubDomains` (2 anos) | OK | Nada. `preload` não se aplica a um subdomínio de `vercel.app` (a própria Vercel já manda `preload` no redirecionamento 308). Rever quando houver domínio próprio. |
+| CSP | `default-src 'none'`, `connect-src` só Supabase e ViaCEP, `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'` | OK, com ressalva já conhecida | `style-src 'unsafe-inline'` continua (item C). O teste `unit/enderecos-externos` (S2) impede endereço novo fora do `connect-src`. |
+| X-Content-Type-Options | `nosniff` | OK | — |
+| X-Frame-Options | `DENY` (e `frame-ancestors 'none'`) | OK | — |
+| Referrer-Policy | `no-referrer` | OK | — |
+| COOP | `same-origin` | OK | — |
+| **CORP** | **ausente** | **Faltava** | **Feito:** `Cross-Origin-Resource-Policy: same-origin`. Outros sites deixam de poder embutir os arquivos do app (scripts, fontes, ícone). O app só usa arquivos da própria origem. |
+| **Permissions-Policy** | `camera, microphone, geolocation, payment, usb` negados | **Incompleta** | **Feito:** negados também `bluetooth, serial, hid, midi, accelerometer, gyroscope, magnetometer, display-capture, idle-detection, xr-spatial-tracking`. `clipboard-write` fica liberado, porque o app copia endereço e telefone. `browsing-topics` ficou de fora: o Chromium 159 não reconhece mais esse nome e avisa no console (achado no teste). |
+| COEP | ausente | Não precisa | Só é exigido para recursos como `SharedArrayBuffer`, que o app não usa. Sem ganho de segurança aqui. |
+| Cache da página (`/`) | `no-store` | OK | — |
+| Cache de `/sw.js` | `no-cache` | OK | — |
+| Cache de `.js` e `.css` | `public, max-age=0, must-revalidate` (padrão da Vercel) | OK | O navegador confere a versão a cada abertura (resposta 304 barata). Não mudar enquanto os caminhos não forem versionados (Q4). |
+| Cache de `/fonts/*` | `public, max-age=31536000, immutable` | OK, com nota | Os nomes das fontes não têm versão: se um arquivo de fonte mudar, quem já abriu o app fica com o antigo por até 1 ano. Se um dia trocar uma fonte, trocar também o nome do arquivo. A regra vale até para o 404 de `/fonts/` (sem efeito prático). |
+| `/index.html` | 308 para `/` | OK | — |
+| Access-Control-Allow-Origin | `*` em todos os arquivos (padrão da Vercel para arquivos estáticos) | Aceito | Os arquivos são públicos e não há cookie nem credencial; o CORP acima já impede embutir. Sem ação. |
+
+Teste: `unit/cabecalhos.test.mjs` ganhou a lista de verificação (cabeçalhos de segurança, Permissions-Policy, política de cache), escrita antes da mudança e falhando pelo motivo certo. Marcador do `index.html` trocado para `1ff476b89759`. Depois do merge, conferir com `curl -I` que a produção mostra o CORP e o Permissions-Policy novos (o `seguranca.sh` da tarefa S1 também confere os cabeçalhos).
